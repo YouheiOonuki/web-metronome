@@ -10,11 +10,8 @@
 // =============================================
 // 定数
 // =============================================
-const BPM_MIN    = 1;
-const BPM_MAX    = 500;
-const BEATS_MIN  = 1;
-const BEATS_MAX  = 16;
-const NOTE_UNITS = [2, 4, 8, 16];
+// 範囲の値（BPM・拍数・分母）は presets-core.js の 1 か所に置き、ここでは読むだけ（登録した設定の正規化と同じ数を使う）
+const { BPM_MIN, BPM_MAX, BEATS_MIN, BEATS_MAX, NOTE_UNITS } = SettingsPresets;
 
 // スケジューラー設定
 const LOOKAHEAD_MS   = 25;    // スケジューラー呼び出し間隔 (ms)

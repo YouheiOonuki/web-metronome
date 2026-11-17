@@ -12,7 +12,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'web-metronome-';
-const CACHE_NAME   = `${CACHE_PREFIX}v13`; // キャッシュする中身の構成を変えたら上げる（v13: 登録した設定の presets-core.js を足した）
+const CACHE_NAME   = `${CACHE_PREFIX}v14`; // キャッシュする中身の構成を変えたら上げる（v14: main.js が範囲の値を presets-core.js から読む）
 
 /** 初回インストール時に取得しておくファイル（オフラインで開けるページ一式） */
 const PRECACHE_URLS = [
