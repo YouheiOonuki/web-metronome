@@ -27,6 +27,7 @@ const TAP_RESET_MS = 2000;    // この間隔以上あいたらリセット (ms)
 // 保存キー
 const STORAGE_KEY    = 'metronome-settings';
 const LEGACY_BPM_KEY = 'bpm'; // 旧バージョン（BPM のみ保存）からの移行用
+const PRESETS_KEY    = SettingsPresets.PRESETS_KEY; // 曲ごとに登録した設定（presets-core.js）。STORAGE_KEY とは別の鍵
 
 /** アクセントの段階。拍ドットをタップすると 強 → 中 → 弱 → 休 → 強 … と切り替わる */
 const LEVEL_LABELS = ['休符', '弱', '中', '強'];
@@ -129,11 +130,14 @@ const wakeLockSetting  = $('wakeLockSetting');
 const wakeLockToggle   = $('wakeLockToggle');
 const installSetting   = $('installSetting');
 const btnInstall       = $('btnInstall');
+const btnSave          = $('btnSave');
+const savedList        = $('savedList');
 
 // =============================================
 // 状態変数
 // =============================================
 const settings = loadSettings();
+let savedPresets = loadSavedPresets();   // 登録した設定の一覧（presets-core.js の形）
 
 let audioCtx     = null;   // AudioContext（初回再生時に生成）
 let noiseBuffer  = null;   // ウッドブロック / ハイハット用のホワイトノイズ
@@ -213,6 +217,7 @@ let saveTimer = null;
 
 /** スライダー操作中の書き込み過多を避けるため少し遅延して保存 */
 function saveSettings() {
+  markCurrentSaved();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
@@ -224,21 +229,129 @@ function saveSettings() {
 }
 
 // =============================================
+// 曲ごとの設定の登録
+// =============================================
+
+function loadSavedPresets() {
+  try {
+    return SettingsPresets.normalizeList(JSON.parse(localStorage.getItem(PRESETS_KEY) || 'null'));
+  } catch {
+    return [];
+  }
+}
+
+function persistSavedPresets() {
+  try {
+    localStorage.setItem(PRESETS_KEY, JSON.stringify(savedPresets));
+  } catch {
+    // 保存できなくても動作には影響しない
+  }
+}
+
+/** 登録した設定に切り替える。BPM・拍子の切り替えと同じ道（setMeter・applyBPM）を通すので、再生中も次の刻みから反映される */
+function applySavedPreset(p) {
+  setMeter(p.beats, p.unit, p.groups);
+  if (p.accents) {
+    settings.accents = p.accents.slice();
+    renderBeatDots();
+  }
+  settings.subdivision = p.subdivision;
+  for (const radio of subdivisionRadios) radio.checked = radio.value === p.subdivision;
+  applyBPM(p.bpm);
+}
+
+/** 今の設定と同じ行に aria-current を付ける */
+function markCurrentSaved() {
+  const cur = SettingsPresets.normalizeEntry(SettingsPresets.pickCurrent(settings));
+  savedPresets.forEach((p, i) => {
+    const row = savedList.children[i];
+    if (!row) return;
+    const same = !!cur && SettingsPresets.sameSettings(p, cur);
+    row.firstElementChild.classList.toggle('current', same);
+    if (same) row.firstElementChild.setAttribute('aria-current', 'true');
+    else row.firstElementChild.removeAttribute('aria-current');
+  });
+}
+
+function renderSavedPresets() {
+  const rows = savedPresets.map((p, i) => {
+    const li = document.createElement('li');
+    li.className = 'saved-row';
+    const recall = document.createElement('button');
+    recall.type = 'button';
+    recall.className = 'btn saved-recall';
+    recall.dataset.index = i;
+    recall.textContent = p.name;
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'btn saved-icon';
+    edit.dataset.act = 'rename';
+    edit.dataset.index = i;
+    edit.textContent = '✎';
+    edit.setAttribute('aria-label', `${p.name} の名前を変える`);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'btn saved-icon';
+    del.dataset.act = 'remove';
+    del.dataset.index = i;
+    del.textContent = '×';
+    del.setAttribute('aria-label', `${p.name} を消す`);
+    li.append(recall, edit, del);
+    return li;
+  });
+  savedList.replaceChildren(...rows);
+  btnSave.disabled = savedPresets.length >= SettingsPresets.MAX_PRESETS;
+  markCurrentSaved();
+}
+
+function flashSavedRow(index) {
+  const row = savedList.children[index];
+  if (!row) return;
+  row.classList.add('flash');
+  setTimeout(() => row.classList.remove('flash'), 600);
+}
+
+function handleSaveClick() {
+  const r = SettingsPresets.addPreset(savedPresets, SettingsPresets.pickCurrent(settings));
+  if (r.status === 'added') {
+    savedPresets = r.list;
+    persistSavedPresets();
+    renderSavedPresets();
+  } else if (r.status === 'duplicate') {
+    flashSavedRow(r.index);   // 同じ設定は足さず、あるほうの行を光らせる
+  }
+}
+
+function handleSavedListClick(e) {
+  const btn = e.target.closest('button');
+  if (!btn || !savedList.contains(btn)) return;
+  const i = Number(btn.dataset.index);
+  if (!savedPresets[i]) return;
+  if (btn.dataset.act === 'remove') {
+    savedPresets = SettingsPresets.removePreset(savedPresets, i);
+    persistSavedPresets();
+    renderSavedPresets();
+  } else if (btn.dataset.act === 'rename') {
+    const name = window.prompt('名前', savedPresets[i].name);
+    if (name === null) return;
+    savedPresets = SettingsPresets.renamePreset(savedPresets, i, name);
+    persistSavedPresets();
+    renderSavedPresets();
+  } else {
+    applySavedPreset(savedPresets[i]);
+  }
+}
+
+// =============================================
 // 拍子・グルーピング
 // =============================================
 
 /**
- * "2+2+3" 形式のグルーピングを検証して正規化する。
+ * "2+2+3" 形式のグルーピングを検証して正規化する（本体は presets-core.js。登録した設定の読み込みと同じ規則）。
  * 空文字は「グルーピングなし」として '' を返し、不正なら null。
  */
 function normalizeGroups(text, beats) {
-  const t = String(text ?? '').replace(/\s+/g, '');
-  if (t === '') return '';
-  if (!/^\d+(\+\d+)*$/.test(t)) return null;
-  const parts = t.split('+').map(Number);
-  if (parts.some((p) => p < 1)) return null;
-  if (parts.reduce((a, b) => a + b, 0) !== beats) return null;
-  return parts.join('+');
+  return SettingsPresets.normalizeGroups(text, beats);
 }
 
 /** 拍子から既定のグルーピングを決める（x/8 以上は 3 または 2 のまとまりに分ける） */
@@ -699,6 +812,7 @@ function renderControls() {
   applyBPM(settings.bpm);
   renderPresetOptions();
   renderMeter();
+  renderSavedPresets();
   for (const radio of subdivisionRadios) radio.checked = radio.value === settings.subdivision;
   soundSelect.value     = settings.sound;
   volumeSlider.value    = Math.round(settings.volume * 100);
@@ -788,6 +902,10 @@ function bindEvents() {
     dot.setAttribute('aria-label', beatLabel(i, level));
     saveSettings();
   });
+
+  // 曲ごとの設定の登録
+  btnSave.addEventListener('click', handleSaveClick);
+  savedList.addEventListener('click', handleSavedListClick);
 
   // 拍子
   presetSelect.addEventListener('change', () => {

@@ -7,6 +7,7 @@
   const Core = window.DrumCore;
   const Synth = window.DrumSynth;
   const KEY = 'web-metronome_drum';
+  const Presets = window.SettingsPresets;   // メトロノームの登録した設定。書き出しのファイルに同じ data で入れる
   const $ = (id) => document.getElementById(id);
 
   // ---- 状態 ----
@@ -390,7 +391,12 @@
   $('exportBtn').addEventListener('click', () => {
     const d = new Date();
     const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-    const json = JSON.stringify({ tool: 'web-metronome', version: 1, exportedAt: d.toISOString(), data: { [KEY]: st } }, null, 1);
+    const data = { [KEY]: st };
+    try {
+      const saved = Presets.normalizeList(JSON.parse(localStorage.getItem(Presets.PRESETS_KEY) || 'null'));
+      if (saved.length) data[Presets.PRESETS_KEY] = saved;   // 0 件のときは足さない（読み込みで空に上書きしないため）
+    } catch (e) { /* 読めなければ打ち込みだけ書き出す */ }
+    const json = JSON.stringify({ tool: 'web-metronome', version: 1, exportedAt: d.toISOString(), data }, null, 1);
     download(new TextEncoder().encode(json), `web-metronome-backup-${ymd}.json`, 'application/json');
   });
   $('importBtn').addEventListener('click', () => $('importFile').click());
@@ -403,6 +409,8 @@
       if (!obj || obj.tool !== 'web-metronome' || !obj.data || !obj.data[KEY]) throw new Error('tool');
       if (!confirm('ファイルの打ち込みで、いまの打ち込みと設定を上書きしますか？')) return;
       st = Core.normalizeState(obj.data[KEY]);
+      const saved = Presets.normalizeList(obj.data[Presets.PRESETS_KEY]);   // 鍵の無い古いファイルは [] になり、登録した設定には触れない
+      if (saved.length) { try { localStorage.setItem(Presets.PRESETS_KEY, JSON.stringify(saved)); } catch (e) { /* 保存できなくても続ける */ } }
       syncControls();
       render();
       retime();

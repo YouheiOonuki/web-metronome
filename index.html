@@ -114,6 +114,12 @@
       </div>
     </section>
 
+    <!-- 曲ごとの設定の登録（ボタンと並びだけ。説明文は置かない） -->
+    <section class="card saved-section" aria-label="登録した設定">
+      <button class="btn btn-save" id="btnSave" type="button">いまの設定を登録</button>
+      <ul class="saved-list" id="savedList"></ul>
+    </section>
+
     <!-- ② 拍子・リズム -->
     <section class="card" aria-labelledby="rhythmHeading">
       <h2 id="rhythmHeading">拍子・リズム</h2>
@@ -233,7 +239,7 @@
         </div>
         <div class="setting-item setting-wide">
           <span class="setting-label">保存</span>
-          <button type="button" class="btn" data-reset-storage="metronome-settings" data-reset-legacy="bpm">保存した内容をすべて消す（初期状態に戻す）</button>
+          <button type="button" class="btn" data-reset-storage="metronome-settings web-metronome_presets" data-reset-legacy="bpm">保存した内容をすべて消す（初期状態に戻す）</button>
         </div>
       </div>
     </section>
@@ -252,7 +258,7 @@
       <h3>鳴らし方のしくみ</h3>
       <p>クリック音は Web Audio API で鳴らす時刻を先に予約するので、画面の処理が重くなってもずれにくい仕組みです。BPM は1拍（拍子の分母の音符）あたりの数で、6/8 を付点4分音符 = 60 で数えたいなら BPM を180にします。「2+2+3」のようにグルーピングを入れると、まとまりごとの頭に中アクセントが付きます。練習モードのテンポアップは決めた小節数ごとにテンポを少しずつ変え、無音小節は途中で音を消して、自分でテンポを保てているかを確かめます。</p>
       <h3>注意</h3>
-      <p>端末やブラウザの状態によってわずかな誤差が出る場合があります。録音や本番の演奏など、厳密なテンポが必要な場面では専用の機器も併用してください。イヤホンやヘッドホンで使うときは、音量を下げてから再生し、少しずつ上げてください。BPM・拍子・アクセント・音色などの設定は、この端末のブラウザ（localStorage、キー metronome-settings）にだけ保存され、外部には送信されません。消去は画面の「設定」のボタンから。</p>
+      <p>端末やブラウザの状態によってわずかな誤差が出る場合があります。録音や本番の演奏など、厳密なテンポが必要な場面では専用の機器も併用してください。イヤホンやヘッドホンで使うときは、音量を下げてから再生し、少しずつ上げてください。BPM・拍子・アクセント・音色などの設定は、この端末のブラウザ（localStorage。キーは使い方ページに）にだけ保存され、外部には送信されません。消去は画面の「設定」のボタンから。</p>
       <p>細分化の種類、音色、ホーム画面への追加は<a href="./guide.html">メトロノームの使い方ガイド</a>に。</p>
     </details>
     <!-- /about-tool -->
@@ -280,6 +286,7 @@
 
   <script src="./used.js"></script>
   <script src="./reset-storage.js"></script>
+  <script src="./presets-core.js"></script>
   <script src="./main.js"></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b79bf821e1fd4b6683866d493b1de426"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

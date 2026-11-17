@@ -12,7 +12,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'web-metronome-';
-const CACHE_NAME   = `${CACHE_PREFIX}v12`; // キャッシュする中身の構成を変えたら上げる（v12: ドラムの CLS 対策）
+const CACHE_NAME   = `${CACHE_PREFIX}v13`; // キャッシュする中身の構成を変えたら上げる（v13: 登録した設定の presets-core.js を足した）
 
 /** 初回インストール時に取得しておくファイル（オフラインで開けるページ一式） */
 const PRECACHE_URLS = [
@@ -20,6 +20,7 @@ const PRECACHE_URLS = [
   './index.html',
   './style.css',
   './main.js',
+  './presets-core.js',
   './reset-storage.js',
   './manifest.webmanifest',
   './favicon.svg',
