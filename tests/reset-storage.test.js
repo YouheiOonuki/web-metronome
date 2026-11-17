@@ -11,7 +11,8 @@ const LEGACY = ["bpm"];
 // 画面ごとに消す範囲を分けるページ（1 つのリポジトリに別々の道具があるとき）。書いていないページは PREFIXES
 const PAGE_PREFIXES = {
   "index.html": [
-    "metronome-settings"
+    "metronome-settings",
+    "web-metronome_presets"
   ],
   "piano/index.html": [
     "web-metronome_piano"
