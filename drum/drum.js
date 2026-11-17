@@ -31,8 +31,8 @@
   function setStatus(t) { $('status').textContent = t; }
 
   // ---- 部品の初期化 ----
-  for (let i = 1; i <= 16; i++) $('num').add(new Option(String(i), String(i)));
-  for (let i = 1; i <= 16; i++) $('midiCh').add(new Option(String(i) + (i === 10 ? '（ドラム）' : ''), String(i)));
+  for (let i = Core.RANGES.num[0]; i <= Core.RANGES.num[1]; i++) $('num').add(new Option(String(i), String(i)));
+  for (let i = Core.RANGES.midiChannel[0]; i <= Core.RANGES.midiChannel[1]; i++) $('midiCh').add(new Option(String(i) + (i === 10 ? '（ドラム）' : ''), String(i)));
   for (const p of Core.PRESETS) $('preset').add(new Option(p.name, p.id));
 
   function syncControls() {
@@ -52,7 +52,7 @@
     for (const o of $('grid-res').options) o.disabled = !Core.stepsPerBar(st.num, st.den, o.value);
     const parts = [Core.meterLabel(st)];
     if (st.bars > 1) parts.push(st.bars + ' 小節');
-    if (Core.swingApplies(st.grid) && st.swing !== 50) parts.push('スイング ' + st.swing + '%');
+    if (Core.swingApplies(st.grid) && st.swing !== Core.RANGES.swing[0]) parts.push('スイング ' + st.swing + '%');
     $('moreSum').textContent = 'くわしい設定: ' + parts.join('・');
   }
 
@@ -316,7 +316,7 @@
     const tm = Core.stepTimes(st);
     const seconds = tm.loop * st.loops + 1.6;
     if (!OAC) { $('exportNote').textContent = 'このブラウザでは WAV を作れません。'; return; }
-    if (seconds > 300) { $('exportNote').textContent = 'WAV は 5 分までです。くり返す回数を減らしてください。'; return; }
+    if (seconds > Core.WAV_MAX_SECONDS) { $('exportNote').textContent = `WAV は ${Core.WAV_MAX_SECONDS / 60} 分までです。くり返す回数を減らしてください。`; return; }
     $('wavBtn').disabled = true;
     $('exportNote').textContent = 'WAV を作っています…';
     try {

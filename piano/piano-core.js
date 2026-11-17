@@ -338,6 +338,8 @@
     return null;
   }
 
+  /** 入れられる値の範囲 [下限, 上限]。範囲の数はここだけに置く（Q-417。画面の HTML の min・max は tests/ranges.test.js が突き合わせる） */
+  const RANGES = Object.freeze({ volume: [0, 100], bpm: [30, 240] });
   /** 設定の正規化（localStorage から読んだ値をそのまま信じない） */
   const DEFAULTS = Object.freeze({ names: 'doremi', volume: 70, start: 48, sustain: false, layout: '', bpm: 90, timbre: 'piano' });
   function normalizeSettings(raw) {
@@ -345,14 +347,14 @@
     if (!raw || typeof raw !== 'object') return s;
     if (['doremi', 'cde', 'none'].includes(raw.names)) s.names = raw.names;
     const v = Number(raw.volume);
-    if (Number.isFinite(v)) s.volume = Math.max(0, Math.min(100, Math.round(v)));
+    if (Number.isFinite(v)) s.volume = Math.max(RANGES.volume[0], Math.min(RANGES.volume[1], Math.round(v)));
     // 以前はドだけ（24・36・…・96）を保存していた。その値はそのまま同じドとして読む（白鍵なので移し替え不要）。
     // 黒鍵の値は左どなりの白鍵に、範囲の外は A0〜C8 に収める（画面の幅による上限は描くときに clampStart で見る）
     const st = Number(raw.start);
     if (raw.start !== null && raw.start !== '' && Number.isFinite(st)) s.start = clampStart(st);
     if (['us', 'jis'].includes(raw.layout)) s.layout = raw.layout;
     const b = Number(raw.bpm);
-    if (Number.isFinite(b)) s.bpm = Math.max(30, Math.min(240, Math.round(b)));
+    if (Number.isFinite(b)) s.bpm = Math.max(RANGES.bpm[0], Math.min(RANGES.bpm[1], Math.round(b)));
     if (TIMBRE_IDS.includes(raw.timbre)) s.timbre = raw.timbre;
     return s;
   }
@@ -364,6 +366,8 @@
    */
   const PHRASE_MAX = 32;
   const GAP_MAX = 20;
+  /** 共有の p= の形（音の番号 _ 間 を「.」で PHRASE_MAX 個まで） */
+  const PHRASE_RE = new RegExp('^\\d{2,3}_\\d{1,2}(\\.\\d{2,3}_\\d{1,2}){0,' + (PHRASE_MAX - 1) + '}$');
   /** 押した時刻の列 [{ midi, at(ms) }] → [{ m, g }]（g は次の音までの間。最後の音は 4 = 0.4 秒） */
   function phraseFromOnsets(onsets) {
     const list = onsets.slice(-PHRASE_MAX);
@@ -386,7 +390,7 @@
       const i = kv.indexOf('=');
       if (i > 0) q[kv.slice(0, i)] = kv.slice(i + 1);
     }
-    if (!/^\d{2,3}_\d{1,2}(\.\d{2,3}_\d{1,2}){0,31}$/.test(q.p || '')) return null;
+    if (!PHRASE_RE.test(q.p || '')) return null;
     const notes = q.p.split('.').map((x) => { const [m, g] = x.split('_').map(Number); return { m, g }; });
     if (notes.some((n) => n.m < LOWEST || n.m > HIGHEST || n.g > GAP_MAX)) return null;
     const t = Number(q.t);
@@ -403,7 +407,7 @@
 
   return {
     PHRASE_MAX, GAP_MAX, phraseFromOnsets, encodePhrase, decodePhrase, phraseText,
-    A4_MIDI, A4_HZ, LOWEST, HIGHEST, KEY_OFFSETS, LAYOUT_DIFF, DEFAULTS, TIMBRES,
+    A4_MIDI, A4_HZ, LOWEST, HIGHEST, KEY_OFFSETS, LAYOUT_DIFF, RANGES, DEFAULTS, TIMBRES,
     frequency, pitchClass, octaveOf, isBlack, noteName, keyLabel, guessLayout,
     midiForCode, codesForMidi, keyboardRange, clampStart, nextWhite, maxStart, shiftStart, lastWhite, rangeLabel, keyboardBase, voiceDesign, normalizeSettings,
     velocityLevel, parseMidiMessage,
