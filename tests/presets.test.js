@@ -83,14 +83,20 @@ test('正規化は 2 回かけても変わらない（保存→読み込み→�
   assert.deepEqual(P.normalizeList(JSON.parse(JSON.stringify(once))), once);
 });
 
-test('main.js の上限・拍子の範囲と、presets-core.js が同じ', () => {
+test('main.js は範囲の値（BPM・拍数・分母）を自分で持たず、presets-core.js から読む', () => {
   const m = read('main.js');
-  const num = (name) => Number(new RegExp(`const ${name}\\s*=\\s*(\\d+);`).exec(m)[1]);
-  assert.equal(num('BPM_MIN'), P.BPM_MIN);
-  assert.equal(num('BPM_MAX'), P.BPM_MAX);
-  assert.equal(num('BEATS_MIN'), P.BEATS_MIN);
-  assert.equal(num('BEATS_MAX'), P.BEATS_MAX);
-  assert.deepEqual(JSON.parse(/const NOTE_UNITS = (\[[^\]]*\]);/.exec(m)[1]), P.NOTE_UNITS);
+  for (const name of ['BPM_MIN', 'BPM_MAX', 'BEATS_MIN', 'BEATS_MAX', 'NOTE_UNITS']) {
+    assert.doesNotMatch(m, new RegExp(`\\b${name}\\s*=\\s*[\\d\\[]`), `${name} の数を main.js に書かない`);
+  }
+  assert.match(m, /const \{ BPM_MIN, BPM_MAX, BEATS_MIN, BEATS_MAX, NOTE_UNITS \} = SettingsPresets;/);
+  // 読み込んだ main.js の中で、数が presets-core.js のものと同じ
+  const { run } = loadMetronome();
+  assert.equal(run('BPM_MIN'), P.BPM_MIN);
+  assert.equal(run('BPM_MAX'), P.BPM_MAX);
+  assert.equal(run('BEATS_MIN'), P.BEATS_MIN);
+  assert.equal(run('BEATS_MAX'), P.BEATS_MAX);
+  assert.deepEqual([...run('NOTE_UNITS')], P.NOTE_UNITS);
+  // 細分化の名前は、鳴らし方（main.js）と登録の正規化（presets-core.js）で同じ
   const subs = [.../const SUBDIVISIONS = \{([\s\S]*?)\n\};/.exec(m)[1].matchAll(/^\s{2}(\w+):/gm)].map((x) => x[1]);
   assert.deepEqual(subs, P.SUBDIVISIONS);
 });
