@@ -4,7 +4,7 @@
  * - 1 小節のマス数 = 分子 × (全音符を何マスに割るか ÷ 分母)。16 分なら全音符 = 16 マス、3 連（8 分 3 連）なら 12、8 分なら 8
  *   例: 4/4・16 分 = 16 マス、7/8・16 分 = 14 マス、3/4・3 連 = 9 マス。割り切れない組み合わせ（7/8 の 3 連など）は作らない
  * - テンポは「何の音符を 1 拍と数えるか」（4 分・8 分・付点 4 分）と BPM で決める。1 マスの秒数 = 60 / BPM × (1 マスの長さ ÷ 1 拍の長さ)
- * - スイングは 50%（まっすぐ）〜 75%。2 マスを 1 組にし、後ろのマスを (スイング × 2 − 1) マス分だけ遅らせる（66.7% で 3 連の跳ね）
+ * - スイングは RANGES.swing の範囲（下限の 50% でまっすぐ）。2 マスを 1 組にし、後ろのマスを (スイング × 2 − 1) マス分だけ遅らせる（66.7% で 3 連の跳ね）
  * - MIDI ファイルは SMF フォーマット 0・分解能 480（4 分音符）。ドラムの音の番号は General MIDI の打楽器の割り当て（チャンネル 10）
  * - WAV は 16 bit のリニア PCM（RIFF）
  */
@@ -39,6 +39,21 @@
   const MAX_STEPS = 128;
   const BPM_MIN = 20;
   const BPM_MAX = 300;
+  /**
+   * 入れられる値の範囲 [下限, 上限]。範囲の数はここだけに置く（Q-417）。
+   * 画面の HTML の min・max・選択肢と、使い方の文の範囲は tests/ranges.test.js がここと突き合わせる
+   */
+  const RANGES = {
+    num: [1, 16],          // 拍子の分子
+    bars: [1, 4],          // 小節の数
+    bpm: [BPM_MIN, BPM_MAX],
+    swing: [50, 75],       // %。下限の 50 でまっすぐ
+    volume: [0, 100],      // %
+    loops: [1, 32],        // 書き出しのくり返す回数
+    midiChannel: [1, 16],
+  };
+  /** WAV に書き出せる長さの上限（秒） */
+  const WAV_MAX_SECONDS = 300;
   /** 強・弱の音量（0〜1）と、MIDI のベロシティ */
   const LEVEL_GAIN = [0, 0.55, 1];
   const LEVEL_VELOCITY = [0, 70, 112];
@@ -52,7 +67,7 @@
   /** 1 小節のマス数。作れない組み合わせは 0 */
   function stepsPerBar(num, den, grid) {
     const per = GRIDS[grid];
-    if (!per || !DENOMS.includes(den) || !(num >= 1 && num <= 16)) return 0;
+    if (!per || !DENOMS.includes(den) || !(num >= RANGES.num[0] && num <= RANGES.num[1])) return 0;
     const s = (num * per) / den;
     return Number.isInteger(s) && s >= 1 ? s : 0;
   }
@@ -126,16 +141,16 @@
       s.pattern = presetPattern('rock8', s) || emptyPattern(totalSteps(s));
       return s;
     }
-    s.num = clampInt(raw.num, 1, 16, DEFAULTS.num);
+    s.num = clampInt(raw.num, ...RANGES.num, DEFAULTS.num);
     s.den = DENOMS.includes(Number(raw.den)) ? Number(raw.den) : DEFAULTS.den;
     s.grid = Object.prototype.hasOwnProperty.call(GRIDS, raw.grid) ? raw.grid : DEFAULTS.grid;
-    s.bars = clampInt(raw.bars, 1, 4, DEFAULTS.bars);
-    s.bpm = clampInt(raw.bpm, BPM_MIN, BPM_MAX, DEFAULTS.bpm);
+    s.bars = clampInt(raw.bars, ...RANGES.bars, DEFAULTS.bars);
+    s.bpm = clampInt(raw.bpm, ...RANGES.bpm, DEFAULTS.bpm);
     s.unit = Object.prototype.hasOwnProperty.call(TEMPO_UNITS, raw.unit) ? raw.unit : DEFAULTS.unit;
-    s.swing = clampInt(raw.swing, 50, 75, DEFAULTS.swing);
-    s.volume = clampInt(raw.volume, 0, 100, DEFAULTS.volume);
-    s.loops = clampInt(raw.loops, 1, 32, DEFAULTS.loops);
-    s.midiChannel = clampInt(raw.midiChannel, 1, 16, DEFAULTS.midiChannel);
+    s.swing = clampInt(raw.swing, ...RANGES.swing, DEFAULTS.swing);
+    s.volume = clampInt(raw.volume, ...RANGES.volume, DEFAULTS.volume);
+    s.loops = clampInt(raw.loops, ...RANGES.loops, DEFAULTS.loops);
+    s.midiChannel = clampInt(raw.midiChannel, ...RANGES.midiChannel, DEFAULTS.midiChannel);
     // 作れない拍子とマスの組み合わせは 16 分 → 8 分の順に直し、それでもだめなら 4/4 に戻す
     if (!stepsPerBar(s.num, s.den, s.grid)) s.grid = stepsPerBar(s.num, s.den, 's16') ? 's16' : 'e8';
     if (!stepsPerBar(s.num, s.den, s.grid)) { s.num = 4; s.den = 4; }
@@ -315,7 +330,7 @@
   }
 
   return {
-    TRACKS, TRACK_IDS, GRIDS, GRID_NAMES, TEMPO_UNITS, TEMPO_UNIT_NAMES, DENOMS, MAX_STEPS, BPM_MIN, BPM_MAX,
+    TRACKS, TRACK_IDS, GRIDS, GRID_NAMES, TEMPO_UNITS, TEMPO_UNIT_NAMES, DENOMS, MAX_STEPS, BPM_MIN, BPM_MAX, RANGES, WAV_MAX_SECONDS,
     LEVEL_GAIN, LEVEL_VELOCITY, PPQ, DEFAULTS, PRESETS,
     stepsPerBar, stepsPerBeat, totalSteps, stepSeconds, swingApplies, stepTimes, emptyPattern, resizePattern,
     nextLevel, normalizeState, presetPattern, applyPreset, encodeShare, decodeShare,
