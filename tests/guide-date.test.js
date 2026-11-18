@@ -35,8 +35,13 @@ const shownOk = (iso, shown) => {
   return [iso, `${y}年${m}月${d}日`, en].includes(shown);
 };
 const read = (p) => datesIn(fs.readFileSync(path.join(ROOT, p), 'utf8'));
-const now = new Date();
-const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+// 今日は日本時間で数える（端末の時刻だと、UTC の端末では日本時間 0〜9 時に 1 日ずれる。Q-505、denki-dai cd694d7 と同じ形）
+const jstToday = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
+const today = jstToday();
+
+test('今日は日本時間の日付（UTC の 2026-11-18T16:00:00Z は日本時間の 2026-11-19）', () => {
+  assert.equal(jstToday(Date.parse('2026-11-18T16:00:00Z')), '2026-11-19');
+});
 
 const pages = [];
 (function walk(d) {
