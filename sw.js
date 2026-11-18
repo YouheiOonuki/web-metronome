@@ -6,13 +6,13 @@
  *   オフライン（または応答が遅い）ときだけキャッシュを返す。更新のたびに版を上げる必要はない。
  * - yorozu-craft.com の各ツールは同じオリジンでキャッシュ領域を共有するため、
  *   キャッシュ名には必ず "web-metronome-" を付け、ほかのツールのキャッシュには触れない。
- * - 広告・アクセス解析など別オリジンへのリクエストは横取りしない。
+ * - 広告・アクセス解析など別オリジンへのリクエストと、同じオリジンでも自分の道（/web-metronome/）の外へのリクエストは横取りしない。
  */
 
 'use strict';
 
 const CACHE_PREFIX = 'web-metronome-';
-const CACHE_NAME   = `${CACHE_PREFIX}v15`; // キャッシュする中身の構成を変えたら上げる（v15: drum・piano が範囲の値を drum-core.js・piano-core.js の RANGES から読む）
+const CACHE_NAME   = `${CACHE_PREFIX}v16`; // 一覧のファイルの集合か、取り方を変えたら上げる（v16: 自分の道の下の要求だけを受ける）
 
 /** 初回インストール時に取得しておくファイル（オフラインで開けるページ一式） */
 const PRECACHE_URLS = [
@@ -85,7 +85,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
-  if (new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  // 同じオリジンでも、ほかのツールのファイルには手を出さない
+  if (!url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
 
   const fromNetwork = fetch(request);
 
