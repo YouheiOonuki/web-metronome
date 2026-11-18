@@ -172,12 +172,15 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* 拍インジケーター（縦バーの高さ = アクセント段階） */
 .beat-dots { display: flex; justify-content: center; align-items: flex-end; gap: 6px; height: 52px; margin-top: var(--sp-4); }
+/* 拍の丸は押してアクセントを切り替えるボタン。390 幅の箱（324 px）に 44 px・間 8 px で入る 6 拍までは当たりを 44 px に広げ、見た目の棒は 36 px のまま。7 拍からは今までどおり縮めて 1 行に収める（Q-592） */
+.beat-dots:not(:has(> .beat-dot:nth-child(7))) { gap: var(--sp-2); }
+.beat-dots:not(:has(> .beat-dot:nth-child(7))) > .beat-dot { max-width: var(--tap); }
 .beat-dot {
-  flex: 1 1 0; max-width: 36px; min-width: 0; height: 100%; display: flex; align-items: flex-end; padding: 0;
+  flex: 1 1 0; max-width: 36px; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding: 0;
   background: none; border: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .beat-dot.group-start { margin-left: var(--sp-2); }   /* 変則拍子のグループ頭の前にすき間を入れて区切りを見せる */
-.beat-fill { display: block; width: 100%; border-radius: var(--radius); background-color: var(--input-border); transition: background-color 0.06s linear, opacity 0.06s linear; }
+.beat-fill { display: block; width: 100%; max-width: 36px; border-radius: var(--radius); background-color: var(--input-border); transition: background-color 0.06s linear, opacity 0.06s linear; }
 .beat-dot[data-level="3"] .beat-fill { height: 100%; background-color: var(--accent); opacity: 0.45; }
 .beat-dot[data-level="2"] .beat-fill { height: 66%; }
 .beat-dot[data-level="1"] .beat-fill { height: 36%; }
@@ -275,7 +278,7 @@ details.about-tool[open] > summary { border-bottom: 1px solid var(--border); mar
 :where(html:not([data-skin="base"])) .nav-links a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); font-size: var(--fs-s); text-decoration: none; }
 :where(html:not([data-skin="base"])) .nav-links a:hover, :where(html:not([data-skin="base"])) .nav-links a[aria-current="page"] { color: var(--accent); }
 :where(html:not([data-skin="base"])) .app-footer { text-align: center; padding: var(--sp-4); color: var(--muted); font-size: var(--fs-s); border-top: 1px solid var(--border); margin-top: var(--sp-2); }
-:where(html:not([data-skin="base"])) .footer-nav ul { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; gap: 0 var(--sp-4); margin-bottom: var(--sp-2); }
+:where(html:not([data-skin="base"])) .footer-nav ul { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin-bottom: var(--sp-2); }   /* 折り返した上下の行の間も 8 px（Q-592） */
 :where(html:not([data-skin="base"])) .footer-nav a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); text-decoration: none; }
 :where(html:not([data-skin="base"])) .footer-nav a:hover, :where(html:not([data-skin="base"])) .footer-nav a[aria-current="page"] { color: var(--accent); }
 :where(html:not([data-skin="base"])) .copyright { font-size: var(--fs-s); color: var(--muted); margin-top: var(--sp-1); }
