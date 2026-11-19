@@ -250,6 +250,7 @@ input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 24px; hei
 .practice-item + .practice-item { border-top: 1px solid var(--border); margin-top: var(--sp-3); padding-top: var(--sp-3); }
 .practice-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-weight: 700; }
 .practice-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); color: var(--muted); }
+.practice-head + .practice-row { margin-top: var(--sp-2); }   /* スイッチと下の欄の間 8 px（.practice-item は block なので後ろの側の margin。Q-608） */
 .practice-row input[type="number"] { width: 76px; padding-inline: var(--sp-2); text-align: center; }
 
 /* 設定パネルとトグルスイッチ */
