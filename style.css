@@ -80,7 +80,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* ===========================
    土台のページ（drum/guide.html・piano/guide.html）の見た目。共通の皮のページには効かない
-   <html data-skin="base"> は皮が外れるので、色のトークンと、この 2 ページが使う部品の見た目をここで持つ（v1 の和紙の配色のまま、見た目を変えない）
+   <html data-skin="base"> は皮が外れるので、色のトークンと、この 2 ページが使う部品の見た目をここで持つ（明るい側は v1 の和紙の配色のまま、見た目を変えない）
    =========================== */
 :where(html[data-skin="base"]) {
   color-scheme: light dark;
@@ -91,7 +91,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   --btn-primary-bg: #8b4513; --btn-primary-text: #faf6ee;
 }
 @media (prefers-color-scheme: dark) {
-  :where(html[data-skin="base"]) { --focus-ring: #ffd43d; --focus: #000; }
+  :where(html[data-skin="base"]) {
+    --focus-ring: #ffd43d; --focus: #000;
+    /* 暗い側は、その道具の画面（drum/drum.css・piano/piano.css の暗い側）と同じ値（yorozu-plans D575） */
+    --bg-primary: #1f1d1a; --bg-secondary: #2a2724;
+    --text-primary: #efe9e1; --text-secondary: #b3a99c;
+    --accent: #e0a060; --border: #4a443d;
+    --btn-primary-bg: #e0a060; --btn-primary-text: #1f1d1a;
+  }
 }
 :where(html[data-skin="base"]) body {
   font-family: "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
@@ -99,8 +106,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 :where(html[data-skin="base"]) a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 @media (hover: hover) { :where(html[data-skin="base"]) a:hover { text-decoration-thickness: 3px; } }
-:where(html[data-skin="base"]) .site-nav { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; background-color: var(--bg-secondary); border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 0.4rem; }
-:where(html[data-skin="base"]) .nav-brand { font-weight: 700; font-size: 0.95rem; color: var(--accent); text-decoration: none; }
+:where(html[data-skin="base"]) .site-nav { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; background-color: var(--bg-secondary); border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 0.5rem 0.4rem; }   /* 縦の間 8 px（折れて名前とリンクが上下に並ぶ時。yorozu-plans Q-707） */
+:where(html[data-skin="base"]) .nav-brand { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: 0.95rem; color: var(--accent); text-decoration: none; }
 :where(html[data-skin="base"]) .nav-links { list-style: none; display: flex; gap: 1rem; flex-wrap: wrap; }
 :where(html[data-skin="base"]) .nav-links a { color: var(--text-secondary); text-decoration: none; font-size: 0.82rem; transition: color 0.2s; }
 :where(html[data-skin="base"]) .nav-links a:hover, :where(html[data-skin="base"]) .nav-links a[aria-current="page"] { color: var(--accent); }
