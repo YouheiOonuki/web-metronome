@@ -3,7 +3,7 @@
  *
  * - nextBpm: 小節の区切りで、今の BPM を step だけ target へ寄せる（main.js の onBarEnd が呼ぶ。式はここ 1 か所）
  * - plan: 1 小節目からの、小節ごとの BPM の並び（nextBpm を everyBars 小節ごとに回すだけ。図の階段の高さ）
- * - arrival・chartAxis: 図の破線の小節と軸の端（main.js の renderTrainerChart が描く）
+ * - arrival・chartAxis・barLabels: 図の破線の小節と軸の端、横の目盛りの字（main.js の renderTrainerChart が描く）
  */
 (function (root, factory) {
   const api = factory();
@@ -43,9 +43,10 @@
 
   /**
    * 図の軸の端。hold（印にフォーカスが在る間・引いている間の端）を渡せば、端はそのまま返す
+   * maxBpm は BPM の上限（main.js が presets-core.js の BPM_MAX を渡す）。縦の上端はこれを超えない（D584）。目盛りは yStep の倍だけ
    * 返り: { bars: 横の端の小節, yMin, yMax, yStep, ticks: 縦の目盛りの BPM }
    */
-  function chartAxis(bpm, trainer, hold) {
+  function chartAxis(bpm, trainer, hold, maxBpm) {
     if (hold) return hold;
     const at = arrival(plan(bpm, trainer, MAX_BARS), trainer.target);
     const bars = at === null ? MAX_BARS : Math.min(MAX_BARS, Math.max(MIN_BARS, Math.ceil(at / BAR_ROUND) * BAR_ROUND));
@@ -53,11 +54,32 @@
     const span = Math.max(hi - lo, 10);
     const yStep = Y_STEPS.find((s) => span * 1.3 / s <= 4) || Y_STEPS[Y_STEPS.length - 1];
     const yMin = Math.max(0, Math.floor((lo - span * 0.15) / yStep) * yStep);
-    const yMax = Math.ceil((hi + span * 0.15) / yStep) * yStep;
+    const yMax = Math.min(Math.ceil((hi + span * 0.15) / yStep) * yStep, maxBpm);
     const ticks = [];
     for (let v = yMin; v <= yMax; v += yStep) ticks.push(v);
     return { bars, yMin, yMax, yStep, ticks };
   }
 
-  return { MIN_BARS, MAX_BARS, nextBpm, plan, arrival, chartAxis };
+  /**
+   * 横の目盛りの字: 1 小節目と右の端の小節、着く小節（at）。x(b) は小節 b の字の真ん中の x、w(b) はその字の箱の幅
+   * 着く小節の字の箱が端の字の箱と重なれば、その端の字を出さない（D584。読み手が知りたいのは着く小節で、端の数は枠）。
+   * 着く小節が端の小節なら、端の字を着く小節の字にする（数字を 2 つ並べない）
+   * 返り: [{ bar, arrive }]（arrive が true の字を着く小節の字で描く）
+   */
+  function barLabels(at, bars, x, w) {
+    const box = (b) => [x(b) - w(b) / 2, x(b) + w(b) / 2];
+    const own = at !== null && at > 1 && at !== bars ? box(at) : null;
+    const out = [];
+    for (const b of [1, bars]) {
+      if (own) {
+        const [l, r] = box(b);
+        if (l < own[1] && own[0] < r) continue;
+      }
+      out.push({ bar: b, arrive: b === at && at > 1 });
+    }
+    if (own) out.push({ bar: at, arrive: true });
+    return out;
+  }
+
+  return { MIN_BARS, MAX_BARS, nextBpm, plan, arrival, chartAxis, barLabels };
 });
