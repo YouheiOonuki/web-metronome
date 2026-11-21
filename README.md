@@ -21,7 +21,7 @@ API を一切使用せず、HTML / CSS / JavaScript の静的サイトとして�
 - **細分化**: なし / 8分 / 3連 / 16分 / シャッフル / 裏拍のみ
 
 ### 練習モード
-- **テンポアップ**: N 小節ごとに ±X BPM、目標 BPM まで
+- **テンポアップ**: N 小節ごとに ±X BPM、目標 BPM まで。スイッチがオンの間、小節と BPM の階段の図を出し、右の端の印を上下に引くと目標 BPM が変わる（進み方の式は `trainer-core.js`）
 - **無音小節**: X 小節鳴らして Y 小節無音（体内テンポの確認）
 
 ### その他の機能
@@ -85,6 +85,7 @@ web-metronome/
 ├── index.html              # メインHTML（SEOメタタグ・構造化データ含む）
 ├── style.css               # スタイルシート（先頭の yorozu-common の印の間はサイト共通の部品。手で直さない。正本は youheioonuki.github.io の tools/common/）
 ├── main.js                 # アプリケーションロジック
+├── trainer-core.js         # テンポアップの進み方（nextBpm・plan。onBarEnd と図が呼ぶ。node --test でも読む）
 ├── sw.js                   # Service Worker（オフライン対応）
 ├── manifest.webmanifest    # PWA の設定（アプリ名・アイコンなど）
 ├── guide.html              # 使い方ガイド・よくある質問
