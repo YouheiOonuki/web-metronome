@@ -26,6 +26,11 @@ const STORAGE_KEY    = 'metronome-settings';
 const LEGACY_BPM_KEY = 'bpm'; // 旧バージョン（BPM のみ保存）からの移行用
 const PRESETS_KEY    = SettingsPresets.PRESETS_KEY; // 曲ごとに登録した設定（presets-core.js）。STORAGE_KEY とは別の鍵
 
+// テンポアップの図（renderTrainerChart）。座標は viewBox の単位。印（button）の当たり 44 px が箱からはみ出さない余白を右・上下に取る
+const TC = { W: 640, H: 320, L: 76, R: 52, T: 48, B: 56 };
+const TARGET_BIG_STEP = 10;   // Shift と ↑ ↓ で動かす、目標 BPM の歩幅の数
+const SVGNS = 'http://www.w3.org/2000/svg';
+
 /** アクセントの段階。拍ドットをタップすると 強 → 中 → 弱 → 休 → 強 … と切り替わる */
 const LEVEL_LABELS = ['休符', '弱', '中', '強'];
 
@@ -118,6 +123,9 @@ const trainerEnabled  = $('trainerEnabled');
 const trainerEvery    = $('trainerEvery');
 const trainerStep     = $('trainerStep');
 const trainerTarget   = $('trainerTarget');
+const trainerChart    = $('trainerChart');
+const trainerSvg      = trainerChart.querySelector('svg');
+const trainerMark     = trainerChart.querySelector('.trainer-mark');
 const gapEnabled      = $('gapEnabled');
 const gapPlay         = $('gapPlay');
 const gapMute         = $('gapMute');
@@ -144,7 +152,13 @@ let nextNoteTime = 0;      // 次の刻みをスケジュールする AudioConte
 let beatIndex    = 0;      // 小節内の拍位置
 let subIndex     = 0;      // 拍内の細分化位置
 let barCount     = 0;      // 再生開始からの小節数
-let visualQueue  = [];     // 描画待ちの拍 { time, beat, level, silent }
+let visualQueue  = [];     // 描画待ちの拍 { time, beat, level, silent, bar }
+let shownBar     = 0;      // 画面が今 出している小節（1 から。止まっている時は 0）
+let playStartBpm = null;   // 再生を始めた時の BPM（再生中の図の階段はここから。止まっている時は今の BPM から）
+let chartDirty   = false;  // 再生中に図の描き直しを、次の画面の更新（draw）へ回す印
+let chartHold    = null;   // 図の印にフォーカスが在る間と引いている間の軸の端（TrainerCore.chartAxis の返り）
+let chartDrag    = null;   // 引いている指 { id }
+let chartLast    = null;   // 最後に描いた軸（印を引く時の縦の端）
 let rafId        = null;
 let flashTimeout = null;
 let tapTimes     = [];
@@ -413,6 +427,135 @@ function applyBPM(bpm) {
   bpmInput.value  = settings.bpm;
   tempoName.textContent = TEMPO_MARKINGS.find(([limit]) => settings.bpm < limit)[1];
   saveSettings();
+  requestTrainerChart();
+}
+
+// =============================================
+// テンポアップの図（スイッチがオンの間だけ出す。D576）
+// =============================================
+
+/** 図を描き直す。再生中は、音の予定（scheduler）の中から描かず、次の画面の更新（draw）へ回す */
+function requestTrainerChart() {
+  if (isPlaying) chartDirty = true;
+  else renderTrainerChart();
+}
+
+/**
+ * 横が小節・縦が BPM の階段（trainer-core.js の plan の値）。目標に着く小節に縦の破線、右の端の印が目標 BPM（欄の値）。
+ * 再生中は、再生を始めた時の BPM からの階段に、今の小節の点を置く
+ */
+function renderTrainerChart() {
+  trainerChart.hidden = !settings.trainer.enabled;
+  if (trainerChart.hidden) return;
+  const t = settings.trainer;
+  const start = isPlaying && playStartBpm !== null ? playStartBpm : settings.bpm;
+  const ax = TrainerCore.chartAxis(start, t, chartHold);
+  chartLast = ax;
+  const bars = TrainerCore.plan(start, t, ax.bars);
+  const at = TrainerCore.arrival(bars, t.target);
+  const g = TC, pw = g.W - g.L - g.R, ph = g.H - g.T - g.B;
+  const X = (b) => g.L + b / ax.bars * pw;
+  const Y = (v) => g.T + ph - (Math.min(Math.max(v, ax.yMin), ax.yMax) - ax.yMin) / (ax.yMax - ax.yMin) * ph;
+  const el = (name, attrs, text) => {
+    const e = document.createElementNS(SVGNS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    trainerSvg.appendChild(e);
+    return e;
+  };
+  trainerSvg.textContent = '';
+  for (const v of ax.ticks) {
+    el('line', { x1: g.L, x2: g.W - g.R, y1: Y(v), y2: Y(v), class: v === ax.yMin ? 'axis' : 'grid' });
+    el('text', { x: g.L - 12, y: Y(v) + 9, 'text-anchor': 'end', class: 'tick' }, v);
+  }
+  el('text', { x: g.L - 12, y: g.T - 18, 'text-anchor': 'end', class: 'tick' }, 'BPM');
+  el('text', { x: g.L - 12, y: g.H - 14, 'text-anchor': 'end', class: 'tick' }, '小節');
+  // 横の目盛りは 1 小節目と右の端の小節（小節の真ん中に）。着く小節の数字は同じ並びに置き、端の目盛りと重なる時は横へずらす。
+  // 着く小節が右の端の小節なら、端の目盛りを太字にして数字を 2 つ並べない（目盛りの字は変えない）
+  const atX = at !== null && at > 1 ? X(at - 0.5) : null;
+  const digitW = 16;   // 26px の数字 1 字の幅（viewBox の単位）の見込み
+  const xLabel = (b, cls) => el('text', { x: X(b - 0.5), y: g.H - 14, 'text-anchor': 'middle', class: cls }, b);
+  xLabel(1, 'tick');
+  xLabel(ax.bars, at === ax.bars && atX !== null ? 'tick arrive-label' : 'tick');
+  let d = 'M' + X(0) + ',' + Y(bars[0]);
+  bars.forEach((v, i) => { d += 'V' + Y(v) + 'H' + X(i + 1); });
+  el('path', { d, class: 'steps' });
+  if (atX !== null) {
+    el('line', { x1: X(at - 1), x2: X(at - 1), y1: g.T + ph, y2: Y(t.target), class: 'arrive' });
+    if (at !== ax.bars) {
+      const half = String(at).length * digitW / 2;
+      const rightEdge = X(ax.bars - 0.5) - String(ax.bars).length * digitW / 2 - 10;
+      const leftEdge = X(0.5) + digitW / 2 + 10;
+      const pos = atX + half > rightEdge ? { x: rightEdge, 'text-anchor': 'end' }
+        : atX - half < leftEdge ? { x: leftEdge, 'text-anchor': 'start' }
+        : { x: atX, 'text-anchor': 'middle' };
+      el('text', { ...pos, y: g.H - 14, class: 'arrive-label' }, at);
+    }
+  }
+  if (isPlaying && shownBar >= 1 && shownBar <= ax.bars) {
+    el('circle', { cx: X(shownBar - 0.5), cy: Y(settings.bpm), r: 10, class: 'now' });
+  }
+  // 右の端の印と、そばの目標 BPM（欄の値から）
+  const my = Y(t.target);
+  el('text', { x: g.W - g.R - 34, y: my + (my < g.T + 40 ? 40 : -16), 'text-anchor': 'end', class: 'target-label' }, t.target);
+  trainerMark.style.left = ((g.W - g.R) / g.W * 100) + '%';
+  trainerMark.style.top = (my / g.H * 100) + '%';
+  trainerMark.setAttribute('aria-label', trainerTarget.getAttribute('aria-label') + ' ' + t.target);
+  trainerSvg.setAttribute('aria-label', start + ' BPM → ' + t.target + ' BPM' + (atX !== null ? '、' + at + ' 小節' : ''));
+}
+
+/** 印から目標 BPM を入れる。欄を直した時と同じ道（bindNumber の change）で、保存と図の描き直しをする */
+function setTrainerTarget(v) {
+  const lo = Math.max(toInt(trainerTarget.min, BPM_MIN), BPM_MIN, chartHold ? Math.ceil(chartHold.yMin) : BPM_MIN);
+  const hi = Math.min(toInt(trainerTarget.max, BPM_MAX), BPM_MAX, chartHold ? Math.floor(chartHold.yMax) : BPM_MAX);
+  const val = Math.min(Math.max(v, lo), hi);
+  if (val === settings.trainer.target) return;
+  trainerTarget.value = val;
+  trainerTarget.dispatchEvent(new Event('change'));
+}
+
+/** 印の歩幅（欄の step。無ければ 1） */
+function targetStep() {
+  return toInt(trainerTarget.step, 0) || 1;
+}
+
+function releaseTrainerChart() {
+  chartHold = null;
+  renderTrainerChart();
+}
+
+function bindTrainerChart() {
+  trainerMark.addEventListener('focus', () => { if (chartLast) chartHold = chartLast; });
+  trainerMark.addEventListener('blur', () => { if (!chartDrag) releaseTrainerChart(); });
+  trainerMark.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    e.stopPropagation();   // 画面全体の ↑ ↓（BPM を変える）へ渡さない
+    const d = targetStep() * (e.shiftKey ? TARGET_BIG_STEP : 1) * (e.key === 'ArrowUp' ? 1 : -1);
+    setTrainerTarget(settings.trainer.target + d);
+  });
+  trainerMark.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    try { trainerMark.setPointerCapture(e.pointerId); } catch (err) { /* 捕まえられなくても、印の上の動きで動かす */ }
+    trainerMark.focus();
+    chartDrag = { id: e.pointerId };
+    e.preventDefault();
+  });
+  trainerMark.addEventListener('pointermove', (e) => {
+    if (!chartDrag || chartDrag.id !== e.pointerId || !chartLast) return;
+    const box = trainerSvg.getBoundingClientRect(), g = TC, ph = g.H - g.T - g.B;
+    const y = (e.clientY - box.top) / box.height * g.H;
+    const v = chartLast.yMin + (g.T + ph - y) / ph * (chartLast.yMax - chartLast.yMin);
+    const step = targetStep();
+    setTrainerTarget(Math.round(v / step) * step);
+  });
+  const up = (e) => {
+    if (!chartDrag || chartDrag.id !== e.pointerId) return;
+    chartDrag = null;
+    if (document.activeElement !== trainerMark) releaseTrainerChart();
+  };
+  trainerMark.addEventListener('pointerup', up);
+  trainerMark.addEventListener('pointercancel', up);
 }
 
 // =============================================
@@ -567,9 +710,7 @@ function onBarEnd() {
   barCount++;
   const { enabled, everyBars, step, target } = settings.trainer;
   if (!enabled || barCount % everyBars !== 0 || settings.bpm === target) return;
-  applyBPM(settings.bpm < target
-    ? Math.min(settings.bpm + step, target)
-    : Math.max(settings.bpm - step, target));
+  applyBPM(TrainerCore.nextBpm(settings.bpm, { step, target }));   // 式は trainer-core.js の 1 か所
 }
 
 /**
@@ -602,7 +743,7 @@ function scheduler() {
     }
 
     if (subIndex === 0) {
-      visualQueue.push({ time, beat: beatIndex, level, silent });
+      visualQueue.push({ time, beat: beatIndex, level, silent, bar: barCount + 1 });
       // 描画が止まっている（バックグラウンド）間に溜まり続けないよう上限を設ける
       if (visualQueue.length > 64) visualQueue.shift();
     }
@@ -632,6 +773,8 @@ function startMetronome() {
   subIndex  = 0;
   barCount  = 0;
   visualQueue = [];
+  playStartBpm = settings.bpm;
+  shownBar = 0;
   // 再生開始時刻を少し先に設定してバッファ確保
   nextNoteTime = ctx.currentTime + 0.06;
 
@@ -663,6 +806,10 @@ function stopMetronome() {
   }
 
   clearBeatHighlight();
+  shownBar = 0;
+  playStartBpm = null;
+  chartDirty = false;
+  renderTrainerChart();
   btnPlay.textContent = '▶ 再生';
   btnPlay.classList.remove('playing');
   btnPlay.setAttribute('aria-pressed', 'false');
@@ -723,7 +870,11 @@ function draw() {
   while (visualQueue.length && visualQueue[0].time <= heardTime) {
     current = visualQueue.shift();
   }
-  if (current) showBeat(current);
+  if (current) {
+    showBeat(current);
+    if (current.bar !== shownBar) { shownBar = current.bar; chartDirty = true; }   // 小節が替わった時に図の点を送る
+  }
+  if (chartDirty) { chartDirty = false; renderTrainerChart(); }
   rafId = requestAnimationFrame(draw);
 }
 
@@ -980,10 +1131,12 @@ function bindEvents() {
   trainerEnabled.addEventListener('change', () => {
     settings.trainer.enabled = trainerEnabled.checked;
     saveSettings();
+    requestTrainerChart();
   });
-  bindNumber(trainerEvery,  1, 64, (v) => { settings.trainer.everyBars = v; });
-  bindNumber(trainerStep,   1, 50, (v) => { settings.trainer.step = v; });
-  bindNumber(trainerTarget, BPM_MIN, BPM_MAX, (v) => { settings.trainer.target = v; });
+  bindNumber(trainerEvery,  1, 64, (v) => { settings.trainer.everyBars = v; requestTrainerChart(); });
+  bindNumber(trainerStep,   1, 50, (v) => { settings.trainer.step = v; requestTrainerChart(); });
+  bindNumber(trainerTarget, BPM_MIN, BPM_MAX, (v) => { settings.trainer.target = v; requestTrainerChart(); });
+  bindTrainerChart();
   gapEnabled.addEventListener('change', () => {
     settings.gap.enabled = gapEnabled.checked;
     saveSettings();

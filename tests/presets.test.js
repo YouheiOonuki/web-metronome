@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 const P = require('../presets-core.js');
+const { loadMetronome } = require('./load-metronome.js');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -117,42 +117,6 @@ test('ページのつなぎ: 鍵は新しい 1 つ（接頭辞は既存どおり
 });
 
 // ---- 鳴らしたまま切り替えても拍が飛ばない（main.js を DOM の代用品で動かし、スケジューラーを直接回す） ----
-function loadMetronome() {
-  const els = new Map();
-  const mk = () => {
-    const el = {
-      textContent: '', value: '', checked: false, hidden: false, disabled: false, children: [], dataset: {},
-      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
-      style: {},
-      addEventListener() {}, setAttribute() {}, removeAttribute() {}, append() {}, appendChild() {},
-      replaceChildren(...c) { el.children = c; },
-      closest: () => null, contains: () => false,
-    };
-    return el;
-  };
-  const doc = {
-    getElementById(id) { if (!els.has(id)) els.set(id, mk()); return els.get(id); },
-    querySelectorAll: () => [],
-    createElement: mk,
-    addEventListener() {},
-    activeElement: null,
-    documentElement: { lang: 'ja' },
-  };
-  const store = new Map();
-  const ctx = {
-    document: doc, navigator: {}, performance: { now: () => 0 },
-    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
-    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
-    requestAnimationFrame: () => 0, cancelAnimationFrame() {},
-    console, addEventListener() {},
-  };
-  ctx.window = ctx;
-  ctx.self = ctx;
-  vm.createContext(ctx);
-  vm.runInContext(read('presets-core.js'), ctx);
-  vm.runInContext(read('main.js'), ctx);
-  return { ctx, run: (code) => vm.runInContext(code, ctx) };
-}
 
 test('鳴らしたまま登録した設定に切り替えても、拍が飛ばない・重ならない（BPM・拍子の切り替えと同じ道）', () => {
   const { run } = loadMetronome();
