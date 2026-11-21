@@ -106,8 +106,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 :where(html[data-skin="base"]) a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 @media (hover: hover) { :where(html[data-skin="base"]) a:hover { text-decoration-thickness: 3px; } }
-:where(html[data-skin="base"]) .site-nav { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; background-color: var(--bg-secondary); border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 0.4rem; }
-:where(html[data-skin="base"]) .nav-brand { font-weight: 700; font-size: 0.95rem; color: var(--accent); text-decoration: none; }
+:where(html[data-skin="base"]) .site-nav { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; background-color: var(--bg-secondary); border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 0.5rem 0.4rem; }   /* 縦の間 8 px（折れて名前とリンクが上下に並ぶ時。yorozu-plans Q-707） */
+:where(html[data-skin="base"]) .nav-brand { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: 0.95rem; color: var(--accent); text-decoration: none; }
 :where(html[data-skin="base"]) .nav-links { list-style: none; display: flex; gap: 1rem; flex-wrap: wrap; }
 :where(html[data-skin="base"]) .nav-links a { color: var(--text-secondary); text-decoration: none; font-size: 0.82rem; transition: color 0.2s; }
 :where(html[data-skin="base"]) .nav-links a:hover, :where(html[data-skin="base"]) .nav-links a[aria-current="page"] { color: var(--accent); }
