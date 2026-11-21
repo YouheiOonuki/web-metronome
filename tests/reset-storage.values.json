@@ -1,0 +1,28 @@
+{
+  "src": "reset-storage.js",
+  "prefixes": [
+    "web-metronome_",
+    "metronome-settings"
+  ],
+  "legacy": [
+    "bpm"
+  ],
+  "pagePrefixes": {
+    "index.html": [
+      "metronome-settings",
+      "web-metronome_presets"
+    ],
+    "piano/index.html": [
+      "web-metronome_piano"
+    ],
+    "drum/index.html": [
+      "web-metronome_drum"
+    ]
+  },
+  "pageLegacy": {
+    "piano/index.html": [],
+    "drum/index.html": []
+  },
+  "inline": [],
+  "skipDirs": []
+}
