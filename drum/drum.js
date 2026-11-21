@@ -282,7 +282,7 @@
     setStatus('見本を読み込みました: ' + Core.PRESETS.find((p) => p.id === id).name);
   });
   $('clearBtn').addEventListener('click', () => {
-    if (!confirm('打ち込みをすべて消しますか？（テンポと拍子はそのまま）')) return;
+    if (!confirm('打ち込みをすべて消しますか？ 元に戻せません。（テンポと拍子はそのまま）')) return;
     st.pattern = Core.emptyPattern(Core.totalSteps(st));
     render();
     save();
