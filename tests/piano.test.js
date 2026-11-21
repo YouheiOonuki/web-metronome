@@ -441,3 +441,17 @@ test('ピアノの弾く画面: 鍵盤より後ろにリンクを置かない（
   assert.ok(/body\.piano-page \{[^}]*overflow: hidden;[^}]*overscroll-behavior: none/.test(css));
   assert.ok(/height: 100dvh/.test(css));
 });
+
+test('アクセントの地に載る字は var(--on-accent): 地が var(--accent) の規則に color: #fff を直に書かない（暗い設定で 2.24 になった。D582）', () => {
+  for (const f of ['piano/piano.css', 'drum/drum.css', 'capo/capo.css', 'style.css']) {
+    const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
+    let n = 0;
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const body = m[2];
+      if (!/(^|;)\s*background(-color)?\s*:\s*var\(--accent\)\s*(;|$)/.test(body)) continue;
+      n++;
+      assert.ok(!/(^|;)\s*color\s*:\s*(#fff\b|#ffffff\b|white\b)/i.test(body), `${f}: ${m[1].trim()} が字の色を白で直に書いている`);
+    }
+    assert.ok(n > 0, `${f}: 地が var(--accent) の規則が見つからない（読み方が壊れた）`);
+  }
+});
