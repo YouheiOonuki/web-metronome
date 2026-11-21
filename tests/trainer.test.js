@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const T = require('../trainer-core.js');
+const { BPM_MAX } = require('../presets-core.js');
 const { loadMetronome } = require('./load-metronome.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -75,23 +76,99 @@ test('arrival: plan で初めて目標になる小節。今の BPM ＝ 目標な
   // 64 小節ごとに 1 BPM: 1 → 500 は 256 小節で着かない
   const far = { everyBars: 64, step: 1, target: 500 };
   assert.equal(T.arrival(T.plan(1, far, T.MAX_BARS), 500), null);
-  assert.equal(T.chartAxis(1, far, null).bars, T.MAX_BARS);
+  assert.equal(T.chartAxis(1, far, null, BPM_MAX).bars, T.MAX_BARS);
 });
 
 test('chartAxis: 横の端は着く小節を 16 の倍へ切り上げ、16〜256。縦は今の BPM と目標を内に。hold を渡せば端は変えない', () => {
-  assert.equal(T.chartAxis(120, { everyBars: 4, step: 2, target: 120 }, null).bars, 16);   // 1 小節目で着いている
-  assert.equal(T.chartAxis(120, { everyBars: 4, step: 2, target: 160 }, null).bars, 96);   // 81 小節目で着く
-  assert.equal(T.chartAxis(100, { everyBars: 1, step: 50, target: 150 }, null).bars, 16);  // 2 小節目で着く
+  assert.equal(T.chartAxis(120, { everyBars: 4, step: 2, target: 120 }, null, BPM_MAX).bars, 16);   // 1 小節目で着いている
+  assert.equal(T.chartAxis(120, { everyBars: 4, step: 2, target: 160 }, null, BPM_MAX).bars, 96);   // 81 小節目で着く
+  assert.equal(T.chartAxis(100, { everyBars: 1, step: 50, target: 150 }, null, BPM_MAX).bars, 16);  // 2 小節目で着く
   for (const [bpm, everyBars, step, target] of CASES) {
-    const ax = T.chartAxis(bpm, { everyBars, step, target }, null);
+    const ax = T.chartAxis(bpm, { everyBars, step, target }, null, BPM_MAX);
     assert.ok(ax.bars >= T.MIN_BARS && ax.bars <= T.MAX_BARS && ax.bars % 16 === 0);
     assert.ok(ax.yMin <= Math.min(bpm, target) && ax.yMax >= Math.max(bpm, target));
     assert.ok(ax.yMin >= 0 && ax.ticks.length >= 2 && ax.ticks.length <= 7);
     assert.equal(ax.ticks[0], ax.yMin);
     assert.equal(ax.ticks[ax.ticks.length - 1], ax.yMax);
   }
-  const hold = T.chartAxis(120, { everyBars: 4, step: 2, target: 160 }, null);
-  assert.equal(T.chartAxis(120, { everyBars: 4, step: 2, target: 165 }, hold), hold);
+  const hold = T.chartAxis(120, { everyBars: 4, step: 2, target: 160 }, null, BPM_MAX);
+  assert.equal(T.chartAxis(120, { everyBars: 4, step: 2, target: 165 }, hold, BPM_MAX), hold);
+});
+
+test('chartAxis: 縦の上端は BPM の上限を超えない。止めた時も目盛りは yStep の倍だけ（D584、Q-729）', () => {
+  // [今の BPM, 目標, yMax, ticks]。Q-729 の前は 60・120 → 500 が 600、300 → 500 が 600、480 → 500 が 510
+  const want = [
+    [60, 80, 90, [50, 60, 70, 80, 90]],
+    [60, 500, 500, [0, 100, 200, 300, 400, 500]],
+    [120, 140, 150, [110, 120, 130, 140, 150]],
+    [120, 500, 500, [0, 100, 200, 300, 400, 500]],
+    [300, 320, 330, [290, 300, 310, 320, 330]],
+    [300, 500, 500, [200, 300, 400, 500]],
+    [480, 500, 500, [470, 480, 490, 500]],
+  ];
+  for (const [bpm, target, yMax, ticks] of want) {
+    const ax = T.chartAxis(bpm, { everyBars: 4, step: 2, target }, null, BPM_MAX);
+    assert.equal(ax.yMax, yMax, `${bpm} → ${target}`);
+    assert.deepEqual(ax.ticks, ticks, `${bpm} → ${target}`);
+  }
+  // 上限が yStep の倍でない時は、上端は上限、目盛りは上限より下の倍まで
+  const odd = T.chartAxis(60, { everyBars: 4, step: 2, target: 495 }, null, 497);
+  assert.equal(odd.yMax, 497);
+  assert.ok(odd.ticks.every((v) => v % odd.yStep === 0 && v <= 497));
+  for (let bpm = 1; bpm <= BPM_MAX; bpm += 7) {
+    for (const target of [1, 250, BPM_MAX - 3, BPM_MAX]) {
+      const ax = T.chartAxis(bpm, { everyBars: 4, step: 2, target }, null, BPM_MAX);
+      assert.ok(ax.yMax <= BPM_MAX && ax.yMax >= Math.max(bpm, target), `${bpm} → ${target}`);
+    }
+  }
+});
+
+test('印: 上端を上限で止めても、目標を上限まで動かせる（setTrainerTarget の上は hold の yMax）', () => {
+  const { run } = loadMetronome();
+  run(`settings.bpm = 60; settings.trainer = { enabled: true, everyBars: 4, step: 2, target: 480 };
+    chartHold = TrainerCore.chartAxis(60, settings.trainer, null, BPM_MAX);
+    this.Event = function () {};
+    trainerTarget.dispatchEvent = () => { settings.trainer.target = Number(trainerTarget.value); };
+    setTrainerTarget(BPM_MAX + 50);`);
+  assert.equal(run('chartHold.yMax'), BPM_MAX);
+  assert.equal(run('settings.trainer.target'), BPM_MAX);
+});
+
+test('barLabels: 着く小節の字の箱が端の字の箱と重なる時は、端の字を出さない（D584、Q-729）', () => {
+  // main.js と同じ置き方: 小節 b の真ん中 = 76 + (b - 0.5) / 端 × 512、箱の幅 = 桁 × 16 + 8
+  const lab = (at, bars) => T.barLabels(at, bars, (b) => 76 + (b - 0.5) / bars * 512, (b) => String(b).length * 16 + 8)
+    .map((l) => (l.arrive ? l.bar + '*' : String(l.bar))).join(' ');
+  assert.equal(lab(14, 16), '1 16 14*');
+  assert.equal(lab(15, 16), '1 15*');         // 15 と 16 の箱が重なる
+  assert.equal(lab(16, 16), '1 16*');         // 着く小節が端: 端の字を着く小節の字に
+  assert.equal(lab(29, 32), '1 32 29*');
+  assert.equal(lab(30, 32), '1 30*');
+  assert.equal(lab(31, 32), '1 31*');
+  assert.equal(lab(254, 256), '1 254*');
+  assert.equal(lab(255, 256), '1 255*');
+  assert.equal(lab(256, 256), '1 256*');
+  assert.equal(lab(2, 16), '1 16 2*');
+  assert.equal(lab(1, 16), '1 16');           // 1 小節目で着いている: 着く小節の字は無い
+  assert.equal(lab(null, 256), '1 256');      // 256 小節で着かない
+  // どの組でも、出す字の箱どうしは重ならない
+  for (const bars of [16, 32, 48, 128, 256]) {
+    for (let at = 2; at <= bars; at++) {
+      const x = (b) => 76 + (b - 0.5) / bars * 512, w = (b) => String(b).length * 16 + 8;
+      const ls = T.barLabels(at, bars, x, w);
+      for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) {
+        const a = ls[i].bar, b = ls[j].bar;
+        assert.ok(x(a) + w(a) / 2 <= x(b) - w(b) / 2 || x(b) + w(b) / 2 <= x(a) - w(a) / 2, `${at}/${bars}: ${a} と ${b}`);
+      }
+    }
+  }
+});
+
+test('図のつなぎ: main.js は上限を chartAxis に渡し、横の字は barLabels で決める（trainer-core.js に上限の値を書かない）', () => {
+  const m = read('main.js');
+  const body = /function renderTrainerChart\(\) \{([\s\S]*?)\n\}/.exec(m)[1];
+  assert.match(body, /TrainerCore\.chartAxis\(start, t, chartHold, BPM_MAX\)/);
+  assert.match(body, /TrainerCore\.barLabels\(/);
+  assert.doesNotMatch(read('trainer-core.js'), /500/);
 });
 
 test('図のつなぎ: 箱はオフの時 hidden、読む順、precache、scheduler の中から描かない', () => {

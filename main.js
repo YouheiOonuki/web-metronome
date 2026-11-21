@@ -449,7 +449,7 @@ function renderTrainerChart() {
   if (trainerChart.hidden) return;
   const t = settings.trainer;
   const start = isPlaying && playStartBpm !== null ? playStartBpm : settings.bpm;
-  const ax = TrainerCore.chartAxis(start, t, chartHold);
+  const ax = TrainerCore.chartAxis(start, t, chartHold, BPM_MAX);
   chartLast = ax;
   const bars = TrainerCore.plan(start, t, ax.bars);
   const at = TrainerCore.arrival(bars, t.target);
@@ -470,27 +470,22 @@ function renderTrainerChart() {
   }
   el('text', { x: g.L - 12, y: g.T - 18, 'text-anchor': 'end', class: 'tick' }, 'BPM');
   el('text', { x: g.L - 12, y: g.H - 14, 'text-anchor': 'end', class: 'tick' }, '小節');
-  // 横の目盛りは 1 小節目と右の端の小節（小節の真ん中に）。着く小節の数字は同じ並びに置き、端の目盛りと重なる時は横へずらす。
-  // 着く小節が右の端の小節なら、端の目盛りを太字にして数字を 2 つ並べない（目盛りの字は変えない）
+  // 横の目盛りは 1 小節目と右の端の小節、着く小節の数字（どれも小節の真ん中に、同じ並び）。着く小節の数字と重なる端の字は出さない（D584）。
+  // 着く小節の数字は、縁取りで階段と破線の上に載るように、破線の後に描く
   const atX = at !== null && at > 1 ? X(at - 0.5) : null;
-  const digitW = 16;   // 26px の数字 1 字の幅（viewBox の単位）の見込み
-  const xLabel = (b, cls) => el('text', { x: X(b - 0.5), y: g.H - 14, 'text-anchor': 'middle', class: cls }, b);
-  xLabel(1, 'tick');
-  xLabel(ax.bars, at === ax.bars && atX !== null ? 'tick arrive-label' : 'tick');
+  const digitW = 16;    // 26px の数字 1 字の幅（viewBox の単位）の見込み
+  const labelPad = 4;   // 字の箱の左右の余白。着く小節の字の縁取り（style.css の .arrive-label の stroke-width 8px）の半分
+  const labels = TrainerCore.barLabels(at, ax.bars, (b) => X(b - 0.5), (b) => String(b).length * digitW + labelPad * 2);
+  const xLabel = (bar, cls) => el('text', { x: X(bar - 0.5), y: g.H - 14, 'text-anchor': 'middle', class: cls }, bar);
+  for (const { bar, arrive } of labels) {
+    if (bar === 1 || bar === ax.bars) xLabel(bar, arrive ? 'tick arrive-label' : 'tick');
+  }
   let d = 'M' + X(0) + ',' + Y(bars[0]);
   bars.forEach((v, i) => { d += 'V' + Y(v) + 'H' + X(i + 1); });
   el('path', { d, class: 'steps' });
   if (atX !== null) {
     el('line', { x1: X(at - 1), x2: X(at - 1), y1: g.T + ph, y2: Y(t.target), class: 'arrive' });
-    if (at !== ax.bars) {
-      const half = String(at).length * digitW / 2;
-      const rightEdge = X(ax.bars - 0.5) - String(ax.bars).length * digitW / 2 - 10;
-      const leftEdge = X(0.5) + digitW / 2 + 10;
-      const pos = atX + half > rightEdge ? { x: rightEdge, 'text-anchor': 'end' }
-        : atX - half < leftEdge ? { x: leftEdge, 'text-anchor': 'start' }
-        : { x: atX, 'text-anchor': 'middle' };
-      el('text', { ...pos, y: g.H - 14, class: 'arrive-label' }, at);
-    }
+    if (at !== ax.bars) xLabel(at, 'arrive-label');
   }
   if (isPlaying && shownBar >= 1 && shownBar <= ax.bars) {
     el('circle', { cx: X(shownBar - 0.5), cy: Y(settings.bpm), r: 10, class: 'now' });
