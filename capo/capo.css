@@ -76,7 +76,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* 色・字・角・線は皮のトークンだけを使う。ここに書くのは配置とこの道具だけの部品 */
 .wrap { max-width: 720px; margin: 0 auto; padding: var(--sp-3) var(--sp-4) var(--sp-8); }
 .top { display: flex; flex-wrap: wrap; gap: 0 var(--sp-4); font-size: var(--fs-s); }
-.top a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.top a { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); }
 h1 { margin: var(--sp-1) 0; }
 .lead { margin: 0 0 var(--sp-3); }
 h2 { margin: var(--sp-6) 0 var(--sp-2); }
@@ -108,8 +108,11 @@ details.card[open] > summary { border-bottom: 1px solid var(--border); margin-bo
 details.card > :last-child { margin-bottom: var(--sp-3); }
 .scroll { overflow-x: auto; }
 footer { margin-top: var(--sp-8); border-top: 1px solid var(--border); font-size: var(--fs-s); }
-footer ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0 var(--sp-4); }
-footer a { display: inline-flex; align-items: center; min-height: var(--tap); }
+footer ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+footer a { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); }
+/* 1 つだけで置く使い方へのリンクも押せる高さに。上の折りたたみとの間 8px（Q-761） */
+main > p.noprint > a:only-child, p.hint > a:only-child { display: inline-flex; align-items: center; min-height: var(--tap); }
+main > p.noprint:last-child { margin-top: var(--sp-2); }
 /* 使い方ページ */
 .guide h2 { border-bottom: 1px solid var(--border); padding-bottom: var(--sp-1); }
 a.btn.open { display: inline-flex; align-items: center; min-height: var(--tap); margin: var(--sp-1) 0 var(--sp-2); padding: 0 var(--sp-4); color: var(--text); text-decoration: none; }

@@ -134,7 +134,7 @@ body.drum-page { touch-action: manipulation; }
   display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer;
 }
 .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border: 0; margin: 0; padding: 0; }
-.group { display: flex; align-items: center; gap: 4px; }
+.group { display: flex; align-items: center; gap: 8px; }
 .play {
   min-height: 48px; min-width: 112px; padding: 0 18px; border-radius: 10px; border: 0;
   background: var(--accent); color: var(--on-accent); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer;
@@ -170,13 +170,13 @@ body.drum-page { touch-action: manipulation; }
 
 .box { border: 1px solid var(--border); border-radius: 10px; background: var(--card); margin: 8px 0; }
 .box > summary { min-height: 44px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 600; }
-.box-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.box-body label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.box-body { padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.box-body label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; }
 .box-body input[type="range"] { width: 180px; }
 .box-body .check { min-height: 44px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .note { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
-.site-links ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 14px; }
+.site-links ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .site-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
 
 /* マスは drum.js が入れる。入るまで下の段を隠し、押し下げを CLS に数えさせない（2026-10-03 の点検で CLS 0.391） */
