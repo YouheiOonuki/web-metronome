@@ -273,9 +273,9 @@ details.about-tool[open] { padding-bottom: var(--sp-4); }
 details.about-tool[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: var(--sp-2); }
 
 /* ナビゲーションとフッター */
-:where(html:not([data-skin="base"])) .site-nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--sp-4); padding: 0 var(--sp-4); border-bottom: 1px solid var(--border); }
+:where(html:not([data-skin="base"])) .site-nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); padding: 0 var(--sp-4); border-bottom: 1px solid var(--border); }
 :where(html:not([data-skin="base"])) .nav-brand { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 800; text-decoration: none; }
-:where(html:not([data-skin="base"])) .nav-links { list-style: none; display: flex; flex-wrap: wrap; gap: 0 var(--sp-4); }
+:where(html:not([data-skin="base"])) .nav-links { list-style: none; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
 :where(html:not([data-skin="base"])) .nav-links a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); font-size: var(--fs-s); text-decoration: none; }
 :where(html:not([data-skin="base"])) .nav-links a:hover, :where(html:not([data-skin="base"])) .nav-links a[aria-current="page"] { color: var(--accent); }
 :where(html:not([data-skin="base"])) .app-footer { text-align: center; padding: var(--sp-4); color: var(--muted); font-size: var(--fs-s); border-top: 1px solid var(--border); margin-top: var(--sp-2); }
