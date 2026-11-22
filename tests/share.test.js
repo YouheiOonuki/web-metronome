@@ -43,6 +43,8 @@ test('着地ページと OG 画像: 音色ごとに 1 つ（6 枚）、1200×630
     assert.ok(s.includes(`<meta property="og:image" content="https://yorozu-craft.com/web-metronome/piano/s/${id}.png">`));
     assert.ok(s.includes('<script>location.replace("../" + location.hash);</script>'));
     assert.doesNotMatch(s, /adsbygoogle|pagead2/);
+    // 生成物の印は 2 行目（yorozu-plans D670・D706。build-share.mjs が出す）
+    assert.equal(s.split('\n')[1], '<!-- 生成物。正本は web-metronome の tools/build-share.mjs（node tools/build-share.mjs で作る。ここは手で直さない） -->', id);
   }
   assert.ok(!read('sitemap.xml').includes('/s/'));
   execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build-share.mjs'), '--check']);
