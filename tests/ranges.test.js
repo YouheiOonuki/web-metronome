@@ -57,7 +57,7 @@ test('文の中の範囲: BPM は芯の BPM_MIN〜BPM_MAX（使い方・入口�
     ...rangesIn(GUIDE, /BPM（[^）]*）を (\d+)〜(\d+) の範囲/g, 'guide.html'),
     ...rangesIn(INDEX, /BPM (\d+)〜(\d+)/g, 'index.html')
   ];
-  assert.equal(all.length, 3, '使い方 1・入口 2（構造化データと紹介文）');
+  assert.equal(all.length, 7, '使い方 1・入口 6（構造化データ・紹介文・description・og・twitter・見出しの下の 1 行）');
   for (const r of all) assert.deepEqual(r, [P.BPM_MIN, P.BPM_MAX]);
 });
 
