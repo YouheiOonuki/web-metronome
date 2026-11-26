@@ -1,4 +1,5 @@
 'use strict';
+// 名前を guide-date.test.js から変えた（2026-11-27）: 共通の本体（root の tools/common/guide-date.test.js）は「ページ → 値 1 つ」で比べるが、web-metronome は「値のファイルが無く、同じ根拠を挙げるページどうしの日付が同じ」で比べるので、repo だけの型として残す。
 // ページに書いた「最終確認日」のテスト（Q-294、yorozu-plans の QUEUE 2026-11-17 夜 (3)。gakko-keisan の tests/guide-date.test.js と同じ型）。
 // この repo には値のファイル（CHECKED を持つ js）が無いので、値の確認日とは比べない。
 // 同じ根拠を挙げるページは SAME の組にして、日付が互いに同じかを比べる。相手の無いページは NOT_TIED に理由を書く。
