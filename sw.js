@@ -59,13 +59,13 @@ const PRECACHE_URLS = [
   // 運営者情報・プライバシーポリシーは yorozu-craft 共通ページ（../about.html 等）に移したのでキャッシュしない
 ];
 
+/* yorozu-common:begin sw — Service Worker の取り方。正本は youheioonuki.github.io の tools/common/sw-frame.js。この begin〜end の間は手で直さない（tools/sync-common.mjs で配る。名前と一覧は枠の外） */
 /** この時間ネットワークが応答しなければ、キャッシュがあればそちらを返す */
 const NETWORK_TIMEOUT_MS = 4000;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      // HTTP キャッシュを経由せず、最新のファイルを取りにいく
       .then((cache) => cache.addAll(PRECACHE_URLS.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
@@ -76,7 +76,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)   // 自分のキャッシュだけ掃除する
           .map((key) => caches.delete(key)),
       ))
       .then(() => self.clients.claim()),
@@ -92,9 +92,6 @@ self.addEventListener('fetch', (event) => {
   if (!url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
 
   const fromNetwork = fetch(request);
-
-  // 取得できたらキャッシュを更新する。
-  // clone はページが本文を読み始める前（最初の then）に済ませる必要がある。
   event.waitUntil(
     fromNetwork
       .then((response) => {
@@ -104,11 +101,9 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => undefined),
   );
-
   event.respondWith(networkFirst(request, fromNetwork));
 });
 
-/** ネットワーク優先。失敗・タイムアウト時はキャッシュ、それもなければネットワークの結果を待つ */
 async function networkFirst(request, fromNetwork) {
   try {
     const response = await Promise.race([fromNetwork, delay(NETWORK_TIMEOUT_MS)]);
@@ -116,20 +111,17 @@ async function networkFirst(request, fromNetwork) {
   } catch {
     // オフライン: 下でキャッシュを探す
   }
-
-  const cached = await matchCache(request);
-  if (cached) return cached;
-  return fromNetwork;
-}
-
-async function matchCache(request) {
   const cache = await caches.open(CACHE_NAME);
-  if (request.mode !== 'navigate') return cache.match(request);
-
-  // ページ遷移は ?utm_... などのクエリを無視して探し、無ければトップページを返す
-  return (await cache.match(request, { ignoreSearch: true })) || cache.match('./');
+  if (request.mode !== 'navigate') return (await cache.match(request)) || fromNetwork;
+  // ページ遷移はクエリを無視して探し、無ければ本体を返す。英語のページ（./en/ の下）は、英語の本体を取ってあればそちら
+  const inEn = new URL(request.url).pathname.startsWith(new URL('./en/', self.registration.scope).pathname);
+  const cached = (await cache.match(request, { ignoreSearch: true }))
+    || (inEn && await cache.match('./en/'))
+    || await cache.match('./');
+  return cached || fromNetwork;
 }
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms, null));
 }
+/* yorozu-common:end */
