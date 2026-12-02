@@ -1,9 +1,10 @@
 // 共有される結果（K124）の OG 画像（1200×630 の PNG）を作り直す。
 // 正本は youheioonuki.github.io の tools/common/make-share-og.mjs。各リポジトリの tools/make-share-og.mjs は tools/sync-common.mjs が配った写しで、手で直さない（yorozu-plans D667）
-//   NODE_PATH=$(npm root -g) node tools/make-share-og.mjs [種類の名前で絞る…]
+//   node tools/make-share-og.mjs [種類の名前で絞る…]   … Playwright は NODE_PATH が在ればそこから、無ければ %USERPROFILE%\.yorozu\pw\node_modules から読む（yorozu-plans D1182）
 // tools/build-share.mjs の pages() の og（HTML の文字列）か ogShot（ページを開いて撮る関数。星空など）を Playwright で撮る。
 // 画像はリポジトリに入れる（公開される静的なファイル）。着地ページの HTML は build-share.mjs が書く
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -12,7 +13,7 @@ import { pages } from './build-share.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+const { chromium } = (process.env.NODE_PATH ? require : createRequire(path.join(os.homedir(), '.yorozu', 'pw', 'node_modules', 'x.js')))('playwright');
 const only = process.argv.slice(2);
 
 // ogShot がページを開くとき用に、リポジトリの直下を配る（外へは出ない）
