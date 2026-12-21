@@ -96,6 +96,9 @@ pre.sheet {
   margin: 0; padding: var(--sp-3); overflow-x: auto; white-space: pre-wrap; word-break: break-word;
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 1rem; line-height: 1.6;
 }
+/* 欄が空の間に見せる例の印 */
+.ex { display: inline-block; margin: 0 var(--sp-2); padding: 0 var(--sp-2); border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--fs-s); font-weight: 700; color: var(--muted); vertical-align: middle; }
+.result-num .ex { margin-left: 0; }
 .btns { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0 0; }
 .hint { margin-top: var(--sp-2); }
 table { border-collapse: collapse; width: 100%; background: var(--card); }
@@ -105,6 +108,11 @@ tr.cur td { background: var(--accent-soft); }
 td button { padding: var(--sp-1) var(--sp-3); white-space: nowrap; }
 td button[aria-pressed="true"] { background: var(--accent-soft); border: 2px solid var(--accent); font-weight: 800; }
 td.shapes { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: normal; }
+/* 狭い幅で「弾くコード」の列まで横に送らずに見せる */
+@media (max-width: 480px) {
+  #capoSection th, #capoSection td { padding: var(--sp-2) var(--sp-1); font-size: var(--fs-s); }
+  #capoSection td button { padding: var(--sp-1) var(--sp-2); min-width: var(--tap); }
+}
 details.card { padding: 0 var(--sp-4); margin: var(--sp-3) 0 0; }
 details.card > summary { white-space: normal; }   /* 長い summary を折り返す */
 details.card[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: var(--sp-2); }
@@ -128,7 +136,7 @@ details.about-tool ul { padding-left: 1.2rem; margin: var(--sp-1) 0 var(--sp-2);
 /* 印刷: 暗い表示のまま紙に出ないよう、地を白・字を黒にする */
 @media print {
   :root { --bg: #fff; --bg-2: #fff; --card: #fff; --text: #000; --muted: #333; --border: #999; --accent-soft: #fff; }
-  .noprint, .top, footer, fieldset, details, .btns, #capoSection, #diatonicSection { display: none !important; }
+  .noprint, .top, footer, fieldset, details, .btns, #capoSection, #diatonicSection, .result.is-example { display: none !important; }
   .result { border: 0; padding: 0; }
   pre.sheet { padding: 0; font-size: 12pt; }
 }

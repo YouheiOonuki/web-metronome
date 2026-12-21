@@ -27,6 +27,8 @@
   }
   el.dkey.value = '0:major';
   let dkeyTouched = false;
+  // 欄が空の間に見せる例。欄の placeholder から読む（欄・URL には書かない）
+  const EXAMPLE = el.text.placeholder.replace(/^例:\s*/, '');
 
   function state() {
     return { text: el.text.value, shift: Number(el.shift.value), capo: Number(el.capo.value), sheetCapo: Number(el.sheetCapo.value) };
@@ -34,7 +36,10 @@
 
   function render() {
     const s = state();
-    const r = C.compute(s.text, s);
+    const example = s.text === '';
+    const r = C.compute(example ? EXAMPLE : s.text, s);
+    $('result').classList.toggle('is-example', example);
+    $('capoEx').hidden = !example;
     $('sheetCapoSum').textContent = '譜面のカポ: ' + (s.sheetCapo ? s.sheetCapo + ' フレット' : 'なし');
     if (!r.count) {
       $('big').textContent = '—';
@@ -43,6 +48,11 @@
       $('capoBody').innerHTML = '<tr><td colspan="4">—</td></tr>';
     } else {
       $('big').textContent = (s.capo ? 'カポ ' + s.capo + ' で ' : 'カポなしで ') + r.playKey.en + ' の形（鳴るキー ' + r.soundingKey.en + '）';
+      if (example) {
+        const t = document.createElement('span');
+        t.className = 'ex'; t.textContent = '例';
+        $('big').prepend(t);
+      }
       const sh = s.shift ? '、キー ' + (s.shift > 0 ? '+' : '−') + Math.abs(s.shift) : '';
       $('sub').textContent = '原曲のキー ' + r.originalKey.en + '（' + r.originalKey.ja + '）' + sh + '。コード ' + r.distinct + ' 種類';
       $('sheet').textContent = r.playText;
@@ -64,7 +74,7 @@
         td(row.shapes.join(' '), 'shapes');
         body.appendChild(tr);
       }
-      if (!dkeyTouched && r.soundingKeyRaw) el.dkey.value = r.soundingKeyRaw.tonic + ':' + r.soundingKeyRaw.mode;
+      if (!example && !dkeyTouched && r.soundingKeyRaw) el.dkey.value = r.soundingKeyRaw.tonic + ':' + r.soundingKeyRaw.mode;
     }
     renderDiatonic();
     const h = C.encodeState(s);
