@@ -67,6 +67,7 @@
         <select id="den" aria-label="拍子の分母"><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option></select>
       </div>
       <label class="preset"><span class="sr">見本のパターン</span><select id="preset"><option value="">見本を読み込む…</option></select></label>
+      <label class="kit">キット <select id="kit"></select></label>
     </fieldset>
 
     <p class="status" id="status" aria-live="polite"></p>
@@ -122,7 +123,7 @@
           <input type="file" id="importFile" accept="application/json,.json" hidden>
           <button type="button" class="ctl" data-reset-storage="web-metronome_drum">保存した内容をすべて消す（初期状態に戻す）</button>
         </div>
-        <p class="note" id="shareNote">共有リンクには打ち込みとテンポ・拍子だけが入ります（# 以降なのでサーバーには送られません）。</p>
+        <p class="note" id="shareNote">共有リンクには打ち込み・テンポ・拍子・キットだけが入ります（# 以降なのでサーバーには送られません）。</p>
       </div>
     </details>
 
@@ -137,6 +138,7 @@
   </main>
 
   <script src="./drum-core.js"></script>
+  <script src="./drum-voices.js"></script>
   <script src="./drum-synth.js"></script>
   <script src="../reset-storage.js"></script>
   <script src="../presets-core.js"></script>

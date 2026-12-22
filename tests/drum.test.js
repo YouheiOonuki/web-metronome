@@ -218,7 +218,7 @@ test('狭い画面の折り返し: 拍の切れ目で割る', () => {
 
 test('GM の音の番号（General MIDI Level 1 の打楽器の割り当て）', () => {
   const gm = Object.fromEntries(Core.TRACKS.map((t) => [t.id, t.gm]));
-  assert.deepEqual(gm, { crash: 49, ohh: 46, chh: 42, htom: 50, ltom: 45, clap: 39, rim: 37, snare: 38, kick: 36 });
+  assert.deepEqual(gm, { crash: 49, china: 52, ride: 51, bell: 53, ohh: 46, chh: 42, htom: 50, ltom: 45, clap: 39, rim: 37, snare: 38, kick: 36 });
 });
 
 test('ページの決まり: 打ち込む画面は広告の script なし・使い方は自動広告・切り替えに 3 つ', () => {
@@ -238,7 +238,7 @@ test('ページの決まり: 打ち込む画面は広告の script なし・使�
     assert.equal((nav.match(/aria-current="page"/g) || []).length, 1, f);
   }
   const sw = read('sw.js');
-  for (const p of ['./drum/', './drum/drum-core.js', './drum/drum-synth.js', './drum/drum.js', './drum/drum.css', './drum/guide.html']) assert.ok(sw.includes(`'${p}'`), p);
+  for (const p of ['./drum/', './drum/drum-core.js', './drum/drum-voices.js', './drum/drum-synth.js', './drum/drum.js', './drum/drum.css', './drum/guide.html']) assert.ok(sw.includes(`'${p}'`), p);
   assert.ok(read('sitemap.xml').includes('https://yorozu-craft.com/web-metronome/drum/'));
   assert.ok(!/localStorage\.(setItem|getItem)\(\s*['"](?!web-metronome_)/.test(read('drum/drum.js')));
 });
