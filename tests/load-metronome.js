@@ -44,8 +44,9 @@ function loadMetronome() {
   vm.createContext(ctx);
   vm.runInContext(read('presets-core.js'), ctx);
   vm.runInContext(read('trainer-core.js'), ctx);
+  vm.runInContext(read('practice-core.js'), ctx);
   vm.runInContext(read('main.js'), ctx);
-  return { ctx, run: (code) => vm.runInContext(code, ctx) };
+  return { ctx, store, run: (code) => vm.runInContext(code, ctx) };
 }
 
 module.exports = { loadMetronome };
