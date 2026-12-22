@@ -10,7 +10,8 @@
   "pagePrefixes": {
     "index.html": [
       "metronome-settings",
-      "web-metronome_presets"
+      "web-metronome_presets",
+      "web-metronome_practice"
     ],
     "piano/index.html": [
       "web-metronome_piano"

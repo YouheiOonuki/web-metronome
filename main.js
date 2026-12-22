@@ -137,6 +137,17 @@ const installSetting   = $('installSetting');
 const btnInstall       = $('btnInstall');
 const btnSave          = $('btnSave');
 const savedList        = $('savedList');
+const practiceToday    = $('practiceToday');
+const practiceWeek     = $('practiceWeek');
+const practiceTotal    = $('practiceTotal');
+const practiceLog      = $('practiceLog');
+const practiceChart    = $('practiceChart');
+const practiceAxis     = $('practiceAxis');
+const practiceScroll   = $('practiceScroll');
+const practicePlot     = $('practicePlot');
+const practiceRows     = $('practiceRows');
+const btnPracticeAll   = $('btnPracticeAll');
+const btnPracticeCsv   = $('btnPracticeCsv');
 
 // =============================================
 // 状態変数
@@ -163,6 +174,10 @@ let rafId        = null;
 let flashTimeout = null;
 let tapTimes     = [];
 let wakeLock     = null;   // 画面スリープ防止のロック
+let practiceRun   = null;  // 鳴らしている間の、まだ保存していない分（practice-core.js の newRun）
+let practiceShown = 0;     // 今日・今週・合計を最後に書いた時刻 (ms)
+let practiceSaved = 0;     // 鳴らしている間に最後に保存した時刻 (ms)
+let practiceAll   = false; // 日ごとの行を全部出しているか
 let installPrompt = null;  // ホーム画面への追加（beforeinstallprompt）
 
 const ticker = createTicker(scheduler);
@@ -351,6 +366,160 @@ function handleSavedListClick(e) {
   } else {
     applySavedPreset(savedPresets[i]);
   }
+}
+
+// =============================================
+// 練習記録（数え方の決まりは practice-core.js の頭）
+// =============================================
+const PRACTICE_ROWS = 7;             // 開いた時に出す行の数
+const PRACTICE_SAVE_MS = 60000;      // 鳴らしている間の保存の間隔（閉じ方によらず、失うのは最後の 1 分まで）
+const PC = { L: 40, R: 38, T: 22, TEMPO: 112, GAP: 26, TIME: 56, B: 24, SPAN: 30, MAX_DAYS: 730 };   // 図の寸法（px）。1 画面に SPAN 日、それより前は横に送る
+
+function loadPractice() {
+  try {
+    return PracticeLog.normalize(JSON.parse(localStorage.getItem(PracticeLog.LOG_KEY) || 'null'));
+  } catch {
+    return {};
+  }
+}
+
+/** 前に数えた時から今までに鳴った分を足す。scheduler が次の予定を入れる前に呼ぶ（途切れた分を、予定の時刻で見分ける） */
+function countPractice() {
+  if (!practiceRun) return;
+  PracticeLog.tick(practiceRun, {
+    now: audioCtx.currentTime, due: nextNoteTime, day: PracticeLog.dayKey(new Date()), bpm: settings.bpm, audible: settings.volume > 0,
+  });
+}
+
+/** 鳴らした分を保存する。保存値はそのつど読み直して足す（別のタブが足した分を消さない）。書けなければ次の機会まで持っておく */
+function savePractice() {
+  if (!practiceRun) return;
+  practiceSaved = Date.now();
+  const merged = PracticeLog.merge(loadPractice(), practiceRun);
+  try {
+    localStorage.setItem(PracticeLog.LOG_KEY, JSON.stringify(merged));
+    PracticeLog.settle(practiceRun);
+  } catch {
+    // 保存できなくても動作には影響しない
+  }
+}
+
+function practiceList() {
+  return PracticeLog.rows(PracticeLog.merge(loadPractice(), practiceRun));
+}
+
+function renderPracticeTotals(list) {
+  practiceShown = Date.now();
+  const t = PracticeLog.totals(list, PracticeLog.dayKey(new Date()));
+  practiceToday.textContent = PracticeLog.formatTime(t.today);
+  practiceWeek.textContent  = PracticeLog.formatTime(t.week);
+  practiceTotal.textContent = PracticeLog.formatTime(t.all);
+}
+
+function renderPractice() {
+  const list = practiceList();
+  renderPracticeTotals(list);
+  practiceLog.hidden = list.length === 0;
+  if (!list.length) return;
+  const today = PracticeLog.dayKey(new Date());
+  const shown = list.slice(practiceAll ? 0 : -PRACTICE_ROWS).reverse();
+  practiceRows.replaceChildren(...shown.map((r) => {
+    const tr = document.createElement('tr');
+    for (const [tag, text] of [['th', PracticeLog.formatDay(r.day, today)], ['td', r.bpm], ['td', PracticeLog.formatTime(r.sec)]]) {
+      const cell = document.createElement(tag);
+      if (tag === 'th') cell.scope = 'row';
+      cell.textContent = text;
+      tr.append(cell);
+    }
+    return tr;
+  }));
+  btnPracticeAll.hidden = list.length <= PRACTICE_ROWS;
+  btnPracticeAll.textContent = practiceAll ? '閉じる' : 'すべて表示';
+  btnPracticeAll.setAttribute('aria-expanded', String(practiceAll));
+  renderPracticeChart(list);
+}
+
+/** 上がテンポの線、下が時間の棒。横は暦の日で、鳴らさなかった日は空く。右の端が最後に鳴らした日 */
+function renderPracticeChart(list) {
+  practiceChart.hidden = list.length < 2;
+  if (practiceChart.hidden) return;
+  const g = PC;
+  const end = PracticeLog.dayNumber(list[list.length - 1].day);
+  const pts = list.map((r) => ({ ...r, n: PracticeLog.dayNumber(r.day) })).filter((r) => end - r.n < g.MAX_DAYS);
+  const days = Math.max(end - pts[0].n + 1, 7);
+  const first = end - days + 1;
+  const view = Math.max(practiceChart.clientWidth - g.L, 200);
+  const dayW = (view - g.R) / Math.min(days, g.SPAN);
+  const W = Math.round(dayW * days) + g.R;
+  const tempoBottom = g.T + g.TEMPO, timeTop = tempoBottom + g.GAP, timeBottom = timeTop + g.TIME, H = timeBottom + g.B;
+  const ax = PracticeLog.tempoAxis(pts.map((p) => p.bpm));
+  const top = PracticeLog.minuteTop(Math.max(...pts.map((p) => p.sec)));
+  const X = (n) => (n - first + 0.5) * dayW;
+  const Y = (v) => tempoBottom - (v - ax.min) / (ax.max - ax.min) * g.TEMPO;
+  const add = (svg, name, attrs, text) => {
+    const e = document.createElementNS(SVGNS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    svg.appendChild(e);
+  };
+  const size = (svg, w) => { svg.textContent = ''; svg.setAttribute('width', w); svg.setAttribute('height', H); };
+
+  size(practiceAxis, g.L);
+  const label = (y, text, cls) => add(practiceAxis, 'text', { x: g.L - 8, y, 'text-anchor': 'end', class: cls }, text);
+  label(12, 'BPM', 'tick');
+  for (const v of ax.ticks) label(Y(v) + 4, v, 'tick');
+  label(timeTop + 4, `${top}分`, 'tick');
+  label(timeBottom + 4, 0, 'tick');
+
+  size(practicePlot, W);
+  for (const v of ax.ticks) add(practicePlot, 'line', { x1: 0, x2: W, y1: Y(v), y2: Y(v), class: 'grid' });
+  add(practicePlot, 'line', { x1: 0, x2: W, y1: timeTop, y2: timeTop, class: 'grid' });
+  const barW = Math.min(dayW - 2, 24);
+  for (const p of pts) {
+    const h = Math.max(p.sec / 60 / top * g.TIME, 1);
+    add(practicePlot, 'rect', { x: X(p.n) - barW / 2, y: timeBottom - h, width: barW, height: h, class: 'bar' });
+  }
+  add(practicePlot, 'line', { x1: 0, x2: W, y1: timeBottom, y2: timeBottom, class: 'axis' });
+  add(practicePlot, 'path', { d: pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.n)},${Y(p.bpm)}`).join(''), class: 'steps' });
+  for (const p of pts) add(practicePlot, 'circle', { cx: X(p.n), cy: Y(p.bpm), r: dayW < 14 ? 3 : 4, class: 'dot' });
+  const last = pts[pts.length - 1];
+  add(practicePlot, 'text', { x: X(last.n) + 8, y: Y(last.bpm) + 5, class: 'last' }, last.bpm);
+  const every = Math.ceil(46 / dayW);
+  for (let n = end; n >= first && X(n) >= 16; n -= every) {
+    const [, m, d] = PracticeLog.keyOfNumber(n).split('-').map(Number);
+    add(practicePlot, 'text', { x: X(n), y: H - 6, 'text-anchor': 'middle', class: 'tick' }, `${m}/${d}`);
+  }
+  if (W > view + 1) practiceScroll.setAttribute('tabindex', '0');   // 横に送れる時だけ、キーボードでも送れるように
+  else practiceScroll.removeAttribute('tabindex');
+  practiceScroll.scrollLeft = W;
+}
+
+function downloadPracticeCsv() {
+  const url = URL.createObjectURL(new Blob([PracticeLog.toCsv(practiceList())], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `metronome-${PracticeLog.dayKey(new Date())}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function bindPractice() {
+  btnPracticeAll.addEventListener('click', () => { practiceAll = !practiceAll; renderPractice(); });
+  btnPracticeCsv.addEventListener('click', downloadPracticeCsv);
+  const touched = () => { if (practiceRun) { countPractice(); PracticeLog.touch(practiceRun); } };
+  for (const type of ['pointerdown', 'keydown', 'input']) document.addEventListener(type, touched, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { touched(); renderPractice(); }
+    else savePractice();
+  });
+  window.addEventListener('pagehide', () => { countPractice(); savePractice(); });
+  window.addEventListener('storage', (e) => { if (e.key === PracticeLog.LOG_KEY) renderPractice(); });
+  let width = window.innerWidth;
+  window.addEventListener('resize', () => {   // 縦にスクロールした時（アドレスバーの出入り）は幅が同じなので描き直さない
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    renderPractice();
+  });
 }
 
 // =============================================
@@ -714,6 +883,8 @@ function onBarEnd() {
  */
 function scheduler() {
   if (!isPlaying) return;
+  countPractice();
+  if (practiceRun && Date.now() - practiceSaved >= PRACTICE_SAVE_MS) savePractice();
   const now = audioCtx.currentTime;
 
   // タブ凍結などで大きく遅れた場合は、溜まった音を一気に鳴らさず仕切り直す
@@ -773,6 +944,8 @@ function startMetronome() {
   // 再生開始時刻を少し先に設定してバッファ確保
   nextNoteTime = ctx.currentTime + 0.06;
 
+  practiceRun = PracticeLog.newRun(ctx.currentTime);
+  practiceSaved = Date.now();
   isPlaying = true;
   scheduler();
   ticker.start();
@@ -787,6 +960,9 @@ function startMetronome() {
 }
 
 function stopMetronome() {
+  countPractice();
+  savePractice();
+  practiceRun = null;
   isPlaying = false;
   ticker.stop();
   cancelAnimationFrame(rafId);
@@ -810,6 +986,7 @@ function stopMetronome() {
   btnPlay.setAttribute('aria-pressed', 'false');
   metronomeSection.classList.remove('playing');
   releaseWakeLock();
+  renderPractice();
 }
 
 // =============================================
@@ -870,6 +1047,7 @@ function draw() {
     if (current.bar !== shownBar) { shownBar = current.bar; chartDirty = true; }   // 小節が替わった時に図の点を送る
   }
   if (chartDirty) { chartDirty = false; renderTrainerChart(); }
+  if (Date.now() - practiceShown >= 1000) renderPracticeTotals(practiceList());
   rafId = requestAnimationFrame(draw);
 }
 
@@ -956,6 +1134,7 @@ function renderControls() {
   renderPresetOptions();
   renderMeter();
   renderSavedPresets();
+  renderPractice();
   for (const radio of subdivisionRadios) radio.checked = radio.value === settings.subdivision;
   soundSelect.value     = settings.sound;
   volumeSlider.value    = Math.round(settings.volume * 100);
@@ -1049,6 +1228,8 @@ function bindEvents() {
   // 曲ごとの設定の登録
   btnSave.addEventListener('click', handleSaveClick);
   savedList.addEventListener('click', handleSavedListClick);
+
+  bindPractice();
 
   // 拍子
   presetSelect.addEventListener('change', () => {

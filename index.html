@@ -120,6 +120,28 @@
       <ul class="saved-list" id="savedList"></ul>
     </section>
 
+    <!-- 練習記録（鳴らした日・BPM・時間。1 日目を止めた時から出す。数え方の決まりは practice-core.js の頭） -->
+    <section class="card practice-log" id="practiceLog" aria-labelledby="practiceLogHeading" hidden>
+      <h2 id="practiceLogHeading">練習記録</h2>
+      <dl class="practice-totals">
+        <div><dt>今日</dt><dd id="practiceToday">0分</dd></div>
+        <div><dt>今週</dt><dd id="practiceWeek">0分</dd></div>
+        <div><dt>合計</dt><dd id="practiceTotal">0分</dd></div>
+      </dl>
+      <div class="practice-chart" id="practiceChart" hidden>
+        <svg id="practiceAxis" aria-hidden="true"></svg>
+        <div class="practice-scroll" id="practiceScroll" role="group" aria-label="日ごとのテンポと時間のグラフ"><svg id="practicePlot" aria-hidden="true"></svg></div>
+      </div>
+      <table class="practice-table">
+        <thead><tr><th scope="col">日付</th><th scope="col">BPM</th><th scope="col">時間</th></tr></thead>
+        <tbody id="practiceRows"></tbody>
+      </table>
+      <div class="practice-actions">
+        <button class="btn" id="btnPracticeAll" type="button" aria-controls="practiceRows">すべて表示</button>
+        <button class="btn" id="btnPracticeCsv" type="button">CSVをダウンロード</button>
+      </div>
+    </section>
+
     <!-- ② 拍子・リズム -->
     <section class="card" aria-labelledby="rhythmHeading">
       <h2 id="rhythmHeading">拍子・リズム</h2>
@@ -243,7 +265,7 @@
         </div>
         <div class="setting-item setting-wide">
           <span class="setting-label">保存</span>
-          <button type="button" class="btn" data-reset-storage="metronome-settings web-metronome_presets" data-reset-legacy="bpm">保存した内容をすべて消す（初期状態に戻す）</button>
+          <button type="button" class="btn" data-reset-storage="metronome-settings web-metronome_presets web-metronome_practice" data-reset-legacy="bpm">保存した内容をすべて消す（初期状態に戻す）</button>
         </div>
       </div>
     </section>
@@ -262,7 +284,7 @@
       <h3>鳴らし方のしくみ</h3>
       <p>クリック音は Web Audio API で鳴らす時刻を先に予約するので、画面の処理が重くなってもずれにくい仕組みです。BPM は1拍（拍子の分母の音符）あたりの数で、6/8 を付点4分音符 = 60 で数えたいなら BPM を180にします。「2+2+3」のようにグルーピングを入れると、まとまりごとの頭に中アクセントが付きます。練習モードのテンポアップは決めた小節数ごとにテンポを少しずつ変え、無音小節は途中で音を消して、自分でテンポを保てているかを確かめます。</p>
       <h3>注意</h3>
-      <p>端末やブラウザの状態によってわずかな誤差が出る場合があります。録音や本番の演奏など、厳密なテンポが必要な場面では専用の機器も併用してください。イヤホンやヘッドホンで使うときは、音量を下げてから再生し、少しずつ上げてください。BPM・拍子・アクセント・音色などの設定は、この端末のブラウザ（localStorage。キーは使い方ページに）にだけ保存され、外部には送信されません。消去は画面の「設定」のボタンから。</p>
+      <p>端末やブラウザの状態によってわずかな誤差が出る場合があります。録音や本番の演奏など、厳密なテンポが必要な場面では専用の機器も併用してください。イヤホンやヘッドホンで使うときは、音量を下げてから再生し、少しずつ上げてください。BPM・拍子・アクセント・音色などの設定と練習記録は、この端末のブラウザ（localStorage。キーは使い方ページに）にだけ保存され、外部には送信されません。消去は画面の「設定」のボタンから。</p>
       <p>細分化の種類、音色、ホーム画面への追加は<a href="./guide.html">メトロノームの使い方ガイド</a>に。</p>
     </details>
     <!-- /about-tool -->
@@ -292,6 +314,7 @@
   <script src="./reset-storage.js"></script>
   <script src="./presets-core.js"></script>
   <script src="./trainer-core.js"></script>
+  <script src="./practice-core.js"></script>
   <script src="./main.js"></script>
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b79bf821e1fd4b6683866d493b1de426"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

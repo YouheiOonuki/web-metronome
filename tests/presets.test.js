@@ -106,7 +106,7 @@ test('ページのつなぎ: 鍵は新しい 1 つ（接頭辞は既存どおり
   assert.match(read('main.js'), /const STORAGE_KEY\s*=\s*'metronome-settings';/);
   const idx = read('index.html');
   assert.ok(idx.indexOf('./presets-core.js') !== -1 && idx.indexOf('./presets-core.js') < idx.indexOf('./main.js'), 'main.js より前');
-  assert.match(idx, /data-reset-storage="metronome-settings web-metronome_presets"/);
+  assert.match(idx, /data-reset-storage="metronome-settings web-metronome_presets[ "]/);
   assert.ok(read('sw.js').includes("'./presets-core.js'"), 'sw.js の precache');
   assert.ok(read('drum/index.html').includes('../presets-core.js'));
   // 押す所は 44px 以上・間 8px 以上

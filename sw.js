@@ -12,7 +12,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'web-metronome-';
-const CACHE_NAME   = `${CACHE_PREFIX}v17`; // 一覧のファイルの集合か、取り方を変えたら上げる（v17: trainer-core.js を足した）
+const CACHE_NAME   = `${CACHE_PREFIX}v18`; // 一覧のファイルの集合か、取り方を変えたら上げる（v18: practice-core.js を足した）
 
 /** 初回インストール時に取得しておくファイル（オフラインで開けるページ一式） */
 const PRECACHE_URLS = [
@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
   './main.js',
   './presets-core.js',
   './trainer-core.js',
+  './practice-core.js',
   './reset-storage.js',
   './manifest.webmanifest',
   './favicon.svg',

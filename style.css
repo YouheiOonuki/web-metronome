@@ -236,6 +236,28 @@ input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 24px; hei
 .saved-icon { flex: 0 0 var(--tap); width: var(--tap); padding: 0; }
 .saved-row.flash { outline: 3px solid var(--accent); outline-offset: 2px; }
 
+/* 練習記録（main.js の renderPractice）。グラフは上がテンポの線、下が時間の棒。軸は左に残し、日の並びだけ横に送る */
+.practice-totals { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2) var(--sp-4); max-width: 400px; }
+.practice-totals dt { color: var(--muted); font-size: var(--fs-s); }
+.practice-totals dd { margin: 0; white-space: nowrap; font-size: var(--fs-l); font-weight: 800; line-height: var(--lh-tight); }
+.practice-chart { display: flex; margin-top: var(--sp-4); }
+.practice-chart[hidden] { display: none; }
+.practice-chart svg { display: block; flex: none; }
+.practice-scroll { flex: 1; min-width: 0; overflow-x: auto; }
+.practice-chart .tick { fill: var(--muted); font-size: 12px; }
+.practice-chart .grid { stroke: var(--border); stroke-width: 1; }
+.practice-chart .axis { stroke: var(--input-border); stroke-width: 1; }
+.practice-chart .bar { fill: var(--input-border); }
+.practice-chart .steps { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.practice-chart .dot { fill: var(--accent); }
+.practice-chart .last { fill: var(--text); font-size: 14px; font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.practice-table { width: 100%; margin-top: var(--sp-3); border-collapse: collapse; }
+.practice-table :is(th, td) { padding: var(--sp-1) 0; border-bottom: 1px solid var(--border); text-align: right; font-weight: 400; }
+.practice-table :is(th, td):first-child { text-align: left; }
+.practice-table thead th { color: var(--muted); font-size: var(--fs-s); }
+.practice-table td:nth-child(2) { font-weight: 700; }
+.practice-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+
 /* 拍子・リズム / サウンド */
 .field { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
 .field-stack { flex-direction: column; align-items: stretch; gap: var(--sp-1); }

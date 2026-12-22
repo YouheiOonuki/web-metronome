@@ -28,6 +28,7 @@ API を一切使用せず、HTML / CSS / JavaScript の静的サイトとして�
 - **音色・音量**: 電子音 / ウッドブロック / ハイハット。全体音量と細分化の音量を個別調整
 - **再生中は画面を消さない**: Screen Wake Lock API（対応ブラウザのみ）
 - **キーボード操作**: Space で再生/停止、↑↓ で BPM ±1（Shift で ±10）、T でタップ
+- **練習記録**: 再生を止めると、その日の BPM（いちばん長く鳴らした値）と時間が残る。日ごとの行・テンポの線と時間の棒・今日／今週／合計・CSV。`web-metronome_practice` に { 日付: { BPM: 秒 } } で保存。数え方の決まりは `practice-core.js` の頭
 - **設定の記憶**: BPM・拍子・アクセントなどを localStorage に保存し、次回起動時に復元
 
 ### ブラウザピアノ（`/web-metronome/piano/`、2026-09-25 追加）
@@ -87,6 +88,7 @@ web-metronome/
 ├── style.css               # スタイルシート（先頭の yorozu-common の印の間はサイト共通の部品。手で直さない。正本は youheioonuki.github.io の tools/common/）
 ├── main.js                 # アプリケーションロジック
 ├── trainer-core.js         # テンポアップの進み方（nextBpm・plan。onBarEnd と図が呼ぶ。node --test でも読む）
+├── practice-core.js        # 練習記録（数え方・集計・CSV。node --test でも読む）
 ├── sw.js                   # Service Worker（オフライン対応）
 ├── manifest.webmanifest    # PWA の設定（アプリ名・アイコンなど）
 ├── guide.html              # 使い方ガイド・よくある質問
