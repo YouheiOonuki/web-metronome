@@ -190,3 +190,19 @@ test('ページのつなぎ: 読む順・precache・消すボタン・使い方�
   assert.ok(g.includes(`<code>${P.LOG_KEY}</code>`));
   assert.ok(g.includes(`${P.MIN_SEC} 秒未満の再生`) && g.includes(`${P.IDLE_SEC / 60} 分操作がないと`));
 });
+
+test('直近 7 日: 今日までの 7 日を古い順に。鳴らしていない日は 0、7 日より前は入れない（Q-2466）', () => {
+  const list = P.rows({ '2026-12-26': { 90: 60 }, '2026-12-27': { 100: 60 }, '2027-01-02': { 120: 600, 110: 30 } });
+  assert.deepEqual(P.week(list, '2027-01-02').map((r) => [r.day, r.bpm, r.sec]), [
+    ['2026-12-27', 100, 60], ['2026-12-28', 0, 0], ['2026-12-29', 0, 0], ['2026-12-30', 0, 0], ['2026-12-31', 0, 0], ['2027-01-01', 0, 0], ['2027-01-02', 120, 630]]);
+  assert.deepEqual(P.week([], '2027-01-02').map((r) => r.bpm), [0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('開いた時に見えるのは今週の合計と直近 7 日。全部の行・グラフ・CSV は閉じた「すべての記録」の中（Q-2466）', () => {
+  const idx = read('index.html'), log = idx.slice(idx.indexOf('id="practiceLog"'), idx.indexOf('</section>', idx.indexOf('id="practiceLog"')));
+  const [top, all] = log.split('<details class="practice-all" id="practiceAll">');
+  for (const id of ['practiceWeek', 'practiceDays', 'practiceTempos', 'practiceMinutes']) assert.ok(top.includes(`id="${id}"`), id);
+  assert.match(all, /^\s*<summary>すべての記録<\/summary>/);
+  for (const id of ['practiceToday', 'practiceTotal', 'practiceChart', 'practiceRows', 'btnPracticeCsv']) assert.ok(all.includes(`id="${id}"`), id);
+  assert.match(read('main.js'), /toCsv\(practiceList\(\)\)/);   // 書き出しは全部
+});

@@ -122,24 +122,27 @@
 
     <!-- 練習記録（鳴らした日・BPM・時間。1 日目を止めた時から出す。数え方の決まりは practice-core.js の頭） -->
     <section class="card practice-log" id="practiceLog" aria-labelledby="practiceLogHeading" hidden>
-      <h2 id="practiceLogHeading">練習記録</h2>
-      <dl class="practice-totals">
-        <div><dt>今日</dt><dd id="practiceToday">0分</dd></div>
-        <div><dt>今週</dt><dd id="practiceWeek">0分</dd></div>
-        <div><dt>合計</dt><dd id="practiceTotal">0分</dd></div>
-      </dl>
-      <div class="practice-chart" id="practiceChart" hidden>
-        <svg id="practiceAxis" aria-hidden="true"></svg>
-        <div class="practice-scroll" id="practiceScroll" role="group" aria-label="日ごとのテンポと時間のグラフ"><svg id="practicePlot" aria-hidden="true"></svg></div>
-      </div>
-      <table class="practice-table">
-        <thead><tr><th scope="col">日付</th><th scope="col">BPM</th><th scope="col">時間</th></tr></thead>
-        <tbody id="practiceRows"></tbody>
+      <div class="practice-top"><h2 id="practiceLogHeading">練習記録</h2><p>今週 <strong id="practiceWeek">0分</strong></p></div>
+      <table class="practice-week" aria-label="直近 7 日の練習">
+        <thead><tr id="practiceDays"></tr></thead>
+        <tbody><tr id="practiceTempos"></tr><tr id="practiceMinutes"></tr></tbody>
       </table>
-      <div class="practice-actions">
-        <button class="btn" id="btnPracticeAll" type="button" aria-controls="practiceRows">すべて表示</button>
+      <details class="practice-all" id="practiceAll">
+        <summary>すべての記録</summary>
+        <dl class="practice-totals">
+          <div><dt>今日</dt><dd id="practiceToday">0分</dd></div>
+          <div><dt>合計</dt><dd id="practiceTotal">0分</dd></div>
+        </dl>
+        <div class="practice-chart" id="practiceChart" hidden>
+          <svg id="practiceAxis" aria-hidden="true"></svg>
+          <div class="practice-scroll" id="practiceScroll" role="group" aria-label="日ごとのテンポと時間のグラフ"><svg id="practicePlot" aria-hidden="true"></svg></div>
+        </div>
         <button class="btn" id="btnPracticeCsv" type="button">CSVをダウンロード</button>
-      </div>
+        <table class="practice-table">
+          <thead><tr><th scope="col">日付</th><th scope="col">BPM</th><th scope="col">時間</th></tr></thead>
+          <tbody id="practiceRows"></tbody>
+        </table>
+      </details>
     </section>
 
     <!-- ② 拍子・リズム -->
@@ -247,8 +250,8 @@
     </section>
 
     <!-- ⑤ 設定（最下部） -->
-    <section class="card" aria-label="設定">
-      <h2>設定</h2>
+    <details class="card settings-card">
+      <summary>設定</summary>
       <div class="settings-grid">
         <!-- 画面のスリープ防止（対応ブラウザのみ表示） -->
         <div class="setting-item" id="wakeLockSetting" hidden>
@@ -268,7 +271,7 @@
           <button type="button" class="btn" data-reset-storage="metronome-settings web-metronome_presets web-metronome_practice" data-reset-legacy="bpm">保存した内容をすべて消す（初期状態に戻す）</button>
         </div>
       </div>
-    </section>
+    </details>
 
     <!-- about-tool: 道具の説明（使い方ページの要約。AdSense 審査 2026-10-04） -->
     <details class="card about-tool content-section" id="about-tool">

@@ -146,7 +146,10 @@ const practiceAxis     = $('practiceAxis');
 const practiceScroll   = $('practiceScroll');
 const practicePlot     = $('practicePlot');
 const practiceRows     = $('practiceRows');
-const btnPracticeAll   = $('btnPracticeAll');
+const practiceAll      = $('practiceAll');
+const practiceDays     = $('practiceDays');
+const practiceTempos   = $('practiceTempos');
+const practiceMinutes  = $('practiceMinutes');
 const btnPracticeCsv   = $('btnPracticeCsv');
 
 // =============================================
@@ -177,7 +180,6 @@ let wakeLock     = null;   // 画面スリープ防止のロック
 let practiceRun   = null;  // 鳴らしている間の、まだ保存していない分（practice-core.js の newRun）
 let practiceShown = 0;     // 今日・今週・合計を最後に書いた時刻 (ms)
 let practiceSaved = 0;     // 鳴らしている間に最後に保存した時刻 (ms)
-let practiceAll   = false; // 日ごとの行を全部出しているか
 let installPrompt = null;  // ホーム画面への追加（beforeinstallprompt）
 
 const ticker = createTicker(scheduler);
@@ -371,7 +373,6 @@ function handleSavedListClick(e) {
 // =============================================
 // 練習記録（数え方の決まりは practice-core.js の頭）
 // =============================================
-const PRACTICE_ROWS = 7;             // 開いた時に出す行の数
 const PRACTICE_SAVE_MS = 60000;      // 鳴らしている間の保存の間隔（閉じ方によらず、失うのは最後の 1 分まで）
 const PC = { L: 40, R: 38, T: 22, TEMPO: 112, GAP: 26, TIME: 56, B: 24, SPAN: 30, MAX_DAYS: 730 };   // 図の寸法（px）。1 画面に SPAN 日、それより前は横に送る
 
@@ -422,8 +423,9 @@ function renderPractice() {
   practiceLog.hidden = list.length === 0;
   if (!list.length) return;
   const today = PracticeLog.dayKey(new Date());
-  const shown = list.slice(practiceAll ? 0 : -PRACTICE_ROWS).reverse();
-  practiceRows.replaceChildren(...shown.map((r) => {
+  renderPracticeWeek(list, today);
+  if (!practiceAll.open) return;   // 全部の行とグラフは、開いている間だけ描く（閉じている間は幅が測れない）
+  practiceRows.replaceChildren(...list.slice().reverse().map((r) => {
     const tr = document.createElement('tr');
     for (const [tag, text] of [['th', PracticeLog.formatDay(r.day, today)], ['td', r.bpm], ['td', PracticeLog.formatTime(r.sec)]]) {
       const cell = document.createElement(tag);
@@ -433,10 +435,21 @@ function renderPractice() {
     }
     return tr;
   }));
-  btnPracticeAll.hidden = list.length <= PRACTICE_ROWS;
-  btnPracticeAll.textContent = practiceAll ? '閉じる' : 'すべて表示';
-  btnPracticeAll.setAttribute('aria-expanded', String(practiceAll));
   renderPracticeChart(list);
+}
+
+/** 直近 7 日の表: 列が日、行が BPM と分。右の端が今日 */
+function renderPracticeWeek(list, today) {
+  const days = PracticeLog.week(list, today);
+  const row = (tr, head, tag, text) => tr.replaceChildren(...[head, ...days.map(text)].map((t, i) => {
+    const cell = document.createElement(i ? tag : 'th');
+    if (cell.tagName === 'TH') cell.scope = i ? 'col' : 'row';
+    cell.textContent = t;
+    return cell;
+  }));
+  row(practiceDays, '日付', 'th', (d) => d.day.slice(5).split('-').map(Number).join('/'));
+  row(practiceTempos, 'BPM', 'td', (d) => d.bpm || '—');
+  row(practiceMinutes, '分', 'td', (d) => (!d.sec ? '—' : d.sec < 60 ? '<1' : Math.floor(d.sec / 60 + 1e-6)));
 }
 
 /** 上がテンポの線、下が時間の棒。横は暦の日で、鳴らさなかった日は空く。右の端が最後に鳴らした日 */
@@ -504,7 +517,7 @@ function downloadPracticeCsv() {
 }
 
 function bindPractice() {
-  btnPracticeAll.addEventListener('click', () => { practiceAll = !practiceAll; renderPractice(); });
+  practiceAll.addEventListener('toggle', renderPractice);
   btnPracticeCsv.addEventListener('click', downloadPracticeCsv);
   const touched = () => { if (practiceRun) { countPractice(); PracticeLog.touch(practiceRun); } };
   for (const type of ['pointerdown', 'keydown', 'input']) document.addEventListener(type, touched, true);
