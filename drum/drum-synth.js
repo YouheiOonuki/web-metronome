@@ -1,7 +1,9 @@
 /**
  * ドラムマシン - drum-synth.js（Web Audio で太鼓の音をその場で作る。録音した音のファイルは使わない）
  *
- * 同じ関数 hit(ctx, dest, noise, id, time, gain) を、鳴らすとき（AudioContext）と WAV に書き出すとき（OfflineAudioContext）の両方で使う。
+ * makeKit(ctx, kit, volume) が返す hit(id, time, level, loop, step) を、再生（AudioContext）と WAV の書き出し（OfflineAudioContext）の両方で使う。
+ *
+ * 標準のキット（hit と makeOutput。全部の音が 1 つの圧縮を通る）:
  * - キック: 正弦波の高さを 150 → 45 Hz に下げ、音量を短く減衰
  * - スネア: ノイズ（ハイパス）＋ 185 Hz の三角波
  * - ハイハット: ノイズを 7 kHz より上に絞って短く（オープンは長く）
@@ -9,6 +11,9 @@
  * - タム: 正弦波の高さを少し下げる
  * - リム: 短い矩形波 2 つ
  * - クラッシュ: ノイズ（ハイパス 5 kHz）を長く
+ * - ライド・ベル・チャイナ: drum-voices.js の波形
+ *
+ * メタルのキット: drum-voices.js の波形（クラップとリムは標準と同じ音）。圧縮は波形ごとに済ませてあり、音どうしで音量を動かさない
  */
 (function (root) {
   'use strict';
@@ -135,5 +140,98 @@
     return master;
   }
 
-  root.DrumSynth = { hit, makeNoise, makeOutput };
+  /** 強・弱の音量（drum-core.js の LEVEL_GAIN と同じ並び） */
+  const LEVEL_GAIN = root.DrumCore.LEVEL_GAIN;
+
+  /** 波形を 1 回だけ作って使い回す入れ物 */
+  function makeBank(ctx) {
+    const cache = {};
+    return function (id, level) {
+      const key = id + level;
+      if (!cache[key]) {
+        const d = root.DrumVoices.render(id, level, ctx.sampleRate);
+        cache[key] = ctx.createBuffer(1, d.length, ctx.sampleRate);
+        cache[key].copyToChannel(d, 0);
+      }
+      return cache[key];
+    };
+  }
+
+  function playBuffer(ctx, dest, buffer, time, gain, rate) {
+    const n = ctx.createBufferSource();
+    n.buffer = buffer;
+    n.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    n.connect(g).connect(dest);
+    n.start(time);
+  }
+
+  /** 標準のキットでも drum-voices.js の波形を使う音 */
+  const EXTRA = ['china', 'ride', 'bell'];
+
+  function standardKit(ctx, volume) {
+    const out = makeOutput(ctx, volume);
+    const noise = makeNoise(ctx, 2);
+    const bank = makeBank(ctx);
+    return {
+      volume: out.gain,
+      prepare(ids) { for (const id of ids) if (EXTRA.includes(id)) bank(id, 2); },
+      hit(id, time, level) {
+        if (EXTRA.includes(id)) playBuffer(ctx, out, bank(id, 2), time, LEVEL_GAIN[level], 1);
+        else hit(ctx, out, noise, id, time, LEVEL_GAIN[level]);
+      },
+    };
+  }
+  /** 丸める前に受けられる大きさ（1 を超えた分も形を保って丸める） */
+  const CLIP_RANGE = 4;
+
+  /** 音量の頭だけを丸める（0.8 までは素通し）。時間の動きが無いので、連打しても音量が揺れない */
+  function softClipCurve() {
+    const N = 4097;
+    const c = new Float32Array(N);
+    const K = 0.8;
+    for (let i = 0; i < N; i++) {
+      const x = (i / (N - 1)) * 2 - 1;
+      const a = Math.abs(x) * CLIP_RANGE;
+      c[i] = Math.sign(x) * (a <= K ? a : K + (0.98 - K) * Math.tanh((a - K) / (0.98 - K)));
+    }
+    return c;
+  }
+  /** メタルのキットの音量を標準のキットにそろえる倍率 */
+  const METAL_GAIN = 1.5;
+
+  /**
+   * 圧縮は drum-voices.js が 1 打ごとの波形にかけてあり、ここでは音どうしを足して頭を丸めるだけ。
+   * 全体にかける圧縮を置かないので、速い連打やシンバルでほかの音の音量が動かない
+   */
+  function metalKit(ctx, volume) {
+    const master = ctx.createGain();
+    master.gain.value = volume;
+    const pre = ctx.createGain();
+    pre.gain.value = METAL_GAIN / CLIP_RANGE;
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = softClipCurve();
+    master.connect(pre).connect(shaper).connect(ctx.destination);
+    const noise = makeNoise(ctx, 2);
+    const bank = makeBank(ctx);
+    const has = (id) => root.DrumVoices.VOICE_IDS.includes(id);
+    return {
+      volume: master.gain,
+      prepare(ids) { for (const id of ids) if (has(id)) { bank(id, 1); bank(id, 2); } },
+      hit(id, time, level, loop, step) {
+        const v = root.DrumVoices.vary(id, loop, step);
+        const gain = LEVEL_GAIN[level] * v.gain;
+        if (has(id)) playBuffer(ctx, master, bank(id, level), time, gain, v.rate);
+        else hit(ctx, master, noise, id, time, gain);
+      },
+    };
+  }
+
+  /** キット（drum-core.js の KITS の id）を作る */
+  function makeKit(ctx, kit, volume) {
+    return kit === 'metal' ? metalKit(ctx, volume) : standardKit(ctx, volume);
+  }
+
+  root.DrumSynth = { makeKit };
 })(typeof self !== 'undefined' ? self : this);

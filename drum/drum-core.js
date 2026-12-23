@@ -18,6 +18,9 @@
   /** 音の種類。上から画面に並べる順。gm は General MIDI の打楽器の音の番号（チャンネル 10） */
   const TRACKS = [
     { id: 'crash', name: 'クラッシュ', short: 'CY', gm: 49 },
+    { id: 'china', name: 'チャイナ', short: 'CN', gm: 52 },
+    { id: 'ride', name: 'ライド', short: 'RD', gm: 51 },
+    { id: 'bell', name: 'ライドベル', short: 'RB', gm: 53 },
     { id: 'ohh', name: 'オープンHH', short: 'OH', gm: 46 },
     { id: 'chh', name: 'ハイハット', short: 'HH', gm: 42 },
     { id: 'htom', name: 'ハイタム', short: 'HT', gm: 50 },
@@ -28,6 +31,13 @@
     { id: 'kick', name: 'キック', short: 'BD', gm: 36 },
   ];
   const TRACK_IDS = TRACKS.map((t) => t.id);
+
+  /** キット（音のセット）。先頭が既定 */
+  const KITS = [
+    { id: 'std', name: '標準' },
+    { id: 'metal', name: 'メタル' },
+  ];
+  const KIT_IDS = KITS.map((k) => k.id);
 
   /** マスの細かさ: 全音符を何マスに割るか */
   const GRIDS = { e8: 8, s16: 16, t12: 12 };
@@ -61,7 +71,7 @@
 
   const DEFAULTS = {
     num: 4, den: 4, grid: 's16', bars: 1, bpm: 100, unit: 'q', swing: 50,
-    volume: 80, loops: 4, midiChannel: 10, pattern: null,
+    volume: 80, loops: 4, midiChannel: 10, kit: 'std', pattern: null,
   };
 
   /** 1 小節のマス数。作れない組み合わせは 0 */
@@ -151,6 +161,7 @@
     s.volume = clampInt(raw.volume, ...RANGES.volume, DEFAULTS.volume);
     s.loops = clampInt(raw.loops, ...RANGES.loops, DEFAULTS.loops);
     s.midiChannel = clampInt(raw.midiChannel, ...RANGES.midiChannel, DEFAULTS.midiChannel);
+    s.kit = KIT_IDS.includes(raw.kit) ? raw.kit : DEFAULTS.kit;
     // 作れない拍子とマスの組み合わせは 16 分 → 8 分の順に直し、それでもだめなら 4/4 に戻す
     if (!stepsPerBar(s.num, s.den, s.grid)) s.grid = stepsPerBar(s.num, s.den, 's16') ? 's16' : 'e8';
     if (!stepsPerBar(s.num, s.den, s.grid)) { s.num = 4; s.den = 4; }
@@ -160,7 +171,7 @@
     return s;
   }
 
-  // ---- 見本のパターン（よく使われる型を自作で書いたもの。x = 強、o = 弱、. = 空） ----
+  // ---- プリセット（よく使われる型を自作で書いたもの。x = 強、o = 弱、. = 空） ----
   const PRESETS = [
     { id: 'rock8', name: '8 ビート（4/4）', num: 4, den: 4, grid: 's16', bpm: 100, swing: 50,
       rows: { chh: 'x.o.x.o.x.o.x.o.', snare: '....x.......x...', kick: 'x.......x.x.....' } },
@@ -201,7 +212,7 @@
     return p;
   }
 
-  /** 見本を読み込んだ状態（小節数・音量・MIDI の設定は今のまま） */
+  /** 見本を読み込んだ状態（小節数・音量・キット・MIDI の設定は今のまま） */
   function applyPreset(st, id) {
     const pr = PRESETS.find((p) => p.id === id);
     if (!pr) return st;
@@ -212,12 +223,14 @@
   }
 
   // ---- 共有リンク（#p=。名前などの個人の情報は入らない。パターンと設定だけ） ----
+  // キットは標準以外のときだけ「kit:metal」の段で足す。段が無いリンクは標準で開く
   function encodeShare(st) {
     const head = ['1', st.num, st.den, st.grid, st.bars, st.bpm, st.unit, st.swing].join('-');
     const rows = TRACK_IDS.map((id) => {
       const a = st.pattern[id];
       return a.some((v) => v) ? id + ':' + a.join('').replace(/0+$/, '') : '';
     }).filter(Boolean);
+    if (st.kit !== DEFAULTS.kit) rows.push('kit:' + st.kit);
     return head + '~' + rows.join('~');
   }
 
@@ -228,6 +241,7 @@
     if (h[0] !== '1' || h.length !== 8) return null;
     const raw = { num: h[1], den: h[2], grid: h[3], bars: h[4], bpm: h[5], unit: h[6], swing: h[7], pattern: {} };
     for (const r of parts.slice(1)) {
+      if (r.startsWith('kit:')) { raw.kit = r.slice(4); continue; }
       const m = /^([a-z]+):([012]*)$/.exec(r);
       if (!m || !TRACK_IDS.includes(m[1])) continue;
       raw.pattern[m[1]] = m[2].split('').map(Number);
@@ -330,7 +344,7 @@
   }
 
   return {
-    TRACKS, TRACK_IDS, GRIDS, GRID_NAMES, TEMPO_UNITS, TEMPO_UNIT_NAMES, DENOMS, MAX_STEPS, BPM_MIN, BPM_MAX, RANGES, WAV_MAX_SECONDS,
+    TRACKS, TRACK_IDS, KITS, KIT_IDS, GRIDS, GRID_NAMES, TEMPO_UNITS, TEMPO_UNIT_NAMES, DENOMS, MAX_STEPS, BPM_MIN, BPM_MAX, RANGES, WAV_MAX_SECONDS,
     LEVEL_GAIN, LEVEL_VELOCITY, PPQ, DEFAULTS, PRESETS,
     stepsPerBar, stepsPerBeat, totalSteps, stepSeconds, swingApplies, stepTimes, emptyPattern, resizePattern,
     nextLevel, normalizeState, presetPattern, applyPreset, encodeShare, decodeShare,

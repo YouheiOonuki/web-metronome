@@ -152,6 +152,7 @@ body.drum-page { touch-action: manipulation; }
 .unit-label { color: var(--muted); font-size: 14px; }
 .meter select { min-width: 56px; }
 .preset select { max-width: 13em; }
+.kit { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
 .status { min-height: 1.2em; margin: 6px 0 2px; font-size: 13px; color: var(--muted); }
 
 /* 打ち込みのマス。狭い画面では拍の切れ目で折り返す（drum.js が段ごとに並べる） */

@@ -1,6 +1,6 @@
 /**
  * ドラムマシン - drum.js（画面・再生・書き出し・MIDI 送信・保存）
- * 計算は drum-core.js、音は drum-synth.js。再生は Web Audio の先読みスケジューラー（25 ms ごとに 0.12 秒先までを予約）
+ * 計算は drum-core.js、音は drum-synth.js と drum-voices.js。再生は Web Audio の先読みスケジューラー（25 ms ごとに 0.12 秒先までを予約）
  */
 (function () {
   'use strict';
@@ -34,6 +34,7 @@
   for (let i = Core.RANGES.num[0]; i <= Core.RANGES.num[1]; i++) $('num').add(new Option(String(i), String(i)));
   for (let i = Core.RANGES.midiChannel[0]; i <= Core.RANGES.midiChannel[1]; i++) $('midiCh').add(new Option(String(i) + (i === 10 ? '（ドラム）' : ''), String(i)));
   for (const p of Core.PRESETS) $('preset').add(new Option(p.name, p.id));
+  for (const k of Core.KITS) $('kit').add(new Option(k.name, k.id));
 
   function syncControls() {
     $('bpm').value = st.bpm;
@@ -46,6 +47,7 @@
     $('swingOut').textContent = st.swing + '%';
     $('swing').disabled = !Core.swingApplies(st.grid);
     $('volume').value = st.volume;
+    $('kit').value = st.kit;
     $('loops').value = st.loops;
     $('midiCh').value = String(st.midiChannel);
     $('unitLabel').textContent = { q: '♩=', e: '♪=', dq: '♩.=' }[st.unit];
@@ -54,6 +56,7 @@
     if (st.bars > 1) parts.push(st.bars + ' 小節');
     if (Core.swingApplies(st.grid) && st.swing !== Core.RANGES.swing[0]) parts.push('スイング ' + st.swing + '%');
     $('moreSum').textContent = 'くわしい設定: ' + parts.join('・');
+    useKit();
   }
 
   // ---- マスを描く ----
@@ -126,22 +129,28 @@
     const v = Core.nextLevel(st.pattern[id][i]);
     st.pattern[id][i] = v;
     paintCell(c, v, Core.TRACKS.find((t) => t.id === id), i);
-    if (v && !playing) { unlock(); Synth.hit(ctx, out, noise, id, ctx.currentTime + 0.01, Core.LEVEL_GAIN[v]); }
+    if (v) useKit();
+    if (v && !playing) { unlock(); kit.hit(id, ctx.currentTime + 0.01, v, 0, i); }
     save();
   });
 
   // ---- 音 ----
   let ctx = null;
-  let out = null;
-  let noise = null;
+  let kit = null;          // 今のキット
+  const made = {};         // 作ったキット（切り替えて戻しても作り直さない）
   function unlock() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       ctx = new AC({ latencyHint: 'interactive' });
-      out = Synth.makeOutput(ctx, gainFor(st.volume));
-      noise = Synth.makeNoise(ctx, 2);
     }
+    useKit();
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  }
+  /** st.kit のキットに切り替え、打ち込んである音の波形を先に作る */
+  function useKit() {
+    if (!ctx) return;
+    kit = made[st.kit] = made[st.kit] || Synth.makeKit(ctx, st.kit, gainFor(st.volume));
+    kit.prepare(Core.TRACK_IDS.filter((id) => st.pattern[id].some((v) => v)));
   }
   function gainFor(v) { return 0.9 * (v / 100) * (v / 100); }
 
@@ -149,6 +158,7 @@
   let timer = 0;
   let loopStart = 0;
   let stepIdx = 0;
+  let loopNo = 0;          // 再生を始めてから何周目か（連打のばらつきは周とマスの位置で決まる）
   let timing = null;
   const drawQueue = [];
 
@@ -158,12 +168,13 @@
     timing = Core.stepTimes(st);
     loopStart = ctx.currentTime + 0.06;
     stepIdx = 0;
+    loopNo = 0;
     timer = setInterval(schedule, 25);
     schedule();
     requestAnimationFrame(draw);
     $('playBtn').setAttribute('aria-pressed', 'true');
     $('playIcon').textContent = '■';
-    $('playText').textContent = '止める';
+    $('playText').textContent = '停止';
     wakeLock(true);
   }
   function stop() {
@@ -182,14 +193,14 @@
     const n = timing.times.length;
     if (!n) return;
     while (true) {
-      if (stepIdx >= n) { loopStart += timing.loop; stepIdx = 0; }
+      if (stepIdx >= n) { loopStart += timing.loop; stepIdx = 0; loopNo++; }
       const t = loopStart + timing.times[stepIdx];
       if (!Number.isFinite(t) || t > ctx.currentTime + 0.12) break;   // 時刻が数でないときも抜ける（K191 段 3 F2。継承したキーの単位で NaN になり無限ループした）
       if (t >= ctx.currentTime - 0.02) {
         for (const tr of Core.TRACKS) {
           const v = st.pattern[tr.id][stepIdx];
           if (!v) continue;
-          if (!midiOut || $('localSound').checked) Synth.hit(ctx, out, noise, tr.id, t, Core.LEVEL_GAIN[v]);
+          if (!midiOut || $('localSound').checked) kit.hit(tr.id, t, v, loopNo, stepIdx);
           if (midiOut) midiNote(tr.gm, Core.LEVEL_VELOCITY[v], t);
         }
         drawQueue.push({ t, i: stepIdx });
@@ -265,9 +276,10 @@
   $('swing').addEventListener('input', () => change(() => { st.swing = Number($('swing').value); }));
   $('volume').addEventListener('input', () => {
     st.volume = Number($('volume').value);
-    if (out) out.gain.setTargetAtTime(gainFor(st.volume), ctx.currentTime, 0.02);
+    for (const k of Object.values(made)) k.volume.setTargetAtTime(gainFor(st.volume), ctx.currentTime, 0.02);
     save();
   });
+  $('kit').addEventListener('change', () => change(() => { st.kit = $('kit').value; }));
   $('loops').addEventListener('change', () => change(() => { st.loops = Number($('loops').value); }));
   $('midiCh').addEventListener('change', () => change(() => { st.midiChannel = Number($('midiCh').value); }));
   $('preset').addEventListener('change', () => {
@@ -279,10 +291,10 @@
     render();
     retime();
     save();
-    setStatus('見本を読み込みました: ' + Core.PRESETS.find((p) => p.id === id).name);
+    setStatus('プリセットを読み込みました: ' + Core.PRESETS.find((p) => p.id === id).name);
   });
   $('clearBtn').addEventListener('click', () => {
-    if (!confirm('打ち込みをすべて消しますか？ 元に戻せません。（テンポと拍子はそのまま）')) return;
+    if (!confirm('打ち込みをすべてクリアしますか？ 元に戻せません。（テンポと拍子はそのまま）')) return;
     st.pattern = Core.emptyPattern(Core.totalSteps(st));
     render();
     save();
@@ -322,13 +334,12 @@
     try {
       const rate = 44100;
       const off = new OAC(1, Math.ceil(seconds * rate), rate);
-      const o = Synth.makeOutput(off, gainFor(st.volume));
-      const nz = Synth.makeNoise(off, 2);
+      const k = Synth.makeKit(off, st.kit, gainFor(st.volume));
       for (let l = 0; l < st.loops; l++) {
         tm.times.forEach((t0, i) => {
           for (const tr of Core.TRACKS) {
             const v = st.pattern[tr.id][i];
-            if (v) Synth.hit(off, o, nz, tr.id, l * tm.loop + t0 + 0.005, Core.LEVEL_GAIN[v]);
+            if (v) k.hit(tr.id, l * tm.loop + t0 + 0.005, v, l, i);
           }
         });
       }
@@ -360,7 +371,7 @@
     const sel = $('midiOut');
     const keep = sel.value;
     sel.textContent = '';
-    sel.add(new Option('（送らない）', ''));
+    sel.add(new Option('（なし）', ''));
     for (const o of midiAccess.outputs.values()) sel.add(new Option(o.name || o.id, o.id));
     sel.disabled = false;
     sel.value = [...sel.options].some((o) => o.value === keep) ? keep : '';
@@ -376,7 +387,7 @@
       midiAccess = await navigator.requestMIDIAccess({ sysex: false });
       midiAccess.onstatechange = listOutputs;
       listOutputs();
-      $('midiStatus').textContent = midiAccess.outputs.size ? '送る先を選んでください。' : 'MIDI の出力が見つかりません。機器をつないでから押し直してください。';
+      $('midiStatus').textContent = midiAccess.outputs.size ? '出力先を選んでください。' : 'MIDI の出力が見つかりません。機器をつないでから押し直してください。';
     } catch (e) {
       $('midiStatus').textContent = '許可されませんでした。サイトの設定で MIDI を許可してから押し直してください。';
     }

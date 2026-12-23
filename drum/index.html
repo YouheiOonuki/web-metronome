@@ -66,13 +66,14 @@
         <span aria-hidden="true">/</span>
         <select id="den" aria-label="拍子の分母"><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="16">16</option></select>
       </div>
-      <label class="preset"><span class="sr">見本のパターン</span><select id="preset"><option value="">見本を読み込む…</option></select></label>
+      <label class="preset"><span class="sr">プリセット</span><select id="preset"><option value="">プリセットを選択…</option></select></label>
+      <label class="kit">キット <select id="kit"></select></label>
     </fieldset>
 
     <p class="status" id="status" aria-live="polite"></p>
     <div class="grid" id="grid" aria-label="打ち込みのマス。押すたびに 強・弱・空 と変わります"></div>
     <div class="row-tools">
-      <button type="button" class="ctl" id="clearBtn">すべて消す</button>
+      <button type="button" class="ctl" id="clearBtn">すべてクリア</button>
       <span class="legend-key"><span class="cell lv2" aria-hidden="true"></span>強 <span class="cell lv1" aria-hidden="true"></span>弱</span>
     </div>
 
@@ -104,9 +105,9 @@
       <summary id="midiSum">MIDI 機器に送る: つないでいない</summary>
       <div class="box-body">
         <button type="button" class="ctl" id="midiBtn">MIDI 機器をつなぐ</button>
-        <label>送る先 <select id="midiOut" disabled><option value="">（なし）</option></select></label>
+        <label>出力先 <select id="midiOut" disabled><option value="">（なし）</option></select></label>
         <label>チャンネル <select id="midiCh"></select></label>
-        <label class="check"><input type="checkbox" id="localSound" checked> この画面の音も鳴らす</label>
+        <label class="check"><input type="checkbox" id="localSound" checked> この画面でも再生</label>
         <p class="note" id="midiStatus">パソコンの Chrome・Edge と Android の Chrome で使えます。押して許可したときだけ使います。</p>
       </div>
     </details>
@@ -120,9 +121,9 @@
           <button type="button" class="ctl" id="exportBtn">ファイルに書き出す</button>
           <button type="button" class="ctl" id="importBtn">ファイルから読み込む</button>
           <input type="file" id="importFile" accept="application/json,.json" hidden>
-          <button type="button" class="ctl" data-reset-storage="web-metronome_drum">保存した内容をすべて消す（初期状態に戻す）</button>
+          <button type="button" class="ctl" data-reset-storage="web-metronome_drum">保存したデータをすべて削除（初期状態に戻す）</button>
         </div>
-        <p class="note" id="shareNote">共有リンクには打ち込みとテンポ・拍子だけが入ります（# 以降なのでサーバーには送られません）。</p>
+        <p class="note" id="shareNote">共有リンクには打ち込み・テンポ・拍子・キットだけが入ります（# 以降なのでサーバーには送られません）。</p>
       </div>
     </details>
 
@@ -137,6 +138,7 @@
   </main>
 
   <script src="./drum-core.js"></script>
+  <script src="./drum-voices.js"></script>
   <script src="./drum-synth.js"></script>
   <script src="../reset-storage.js"></script>
   <script src="../presets-core.js"></script>
