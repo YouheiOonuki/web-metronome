@@ -119,6 +119,15 @@
     });
   }
 
+  /** 今日までの 7 日（古い順。鳴らしていない日も入れる）: { day, bpm, sec }。鳴らしていない日の bpm と sec は 0 */
+  function week(list, today) {
+    const n = dayNumber(today);
+    return Array.from({ length: 7 }, (_, i) => {
+      const day = keyOfNumber(n - 6 + i);
+      return list.find((r) => r.day === day) || { day, bpm: 0, sec: 0 };
+    });
+  }
+
   /** 今日・今週（月曜から）・合計の秒 */
   function totals(list, today) {
     const n = dayNumber(today);
@@ -177,6 +186,6 @@
 
   return {
     LOG_KEY, MIN_SEC, IDLE_SEC, dayKey, dayNumber, keyOfNumber, normalize, newRun, touch, tick, merge, settle,
-    rows, totals, formatTime, formatDay, toCsv, tempoAxis, minuteTop,
+    rows, week, totals, formatTime, formatDay, toCsv, tempoAxis, minuteTop,
   };
 });

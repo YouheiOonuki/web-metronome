@@ -236,8 +236,19 @@ input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 24px; hei
 .saved-icon { flex: 0 0 var(--tap); width: var(--tap); padding: 0; }
 .saved-row.flash { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* 練習記録（main.js の renderPractice）。グラフは上がテンポの線、下が時間の棒。軸は左に残し、日の並びだけ横に送る */
-.practice-totals { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2) var(--sp-4); max-width: 400px; }
+/* 練習記録（main.js の renderPractice）。開いた時に見えるのは今週の合計と直近 7 日だけ（幅 390 で全長 3 画面の内）。グラフは上がテンポの線、下が時間の棒。軸は左に残し、日の並びだけ横に送る */
+.practice-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.practice-top :is(h2, p) { margin: 0; }
+.practice-week { width: 100%; margin-top: var(--sp-1); border-collapse: collapse; table-layout: fixed; line-height: var(--lh-tight); font-variant-numeric: tabular-nums; }
+.practice-week :is(th, td) { padding: 3px 0; text-align: right; font-weight: 400; }
+.practice-week th { color: var(--muted); font-size: 12px; }
+.practice-week tr > :first-child { width: 32px; text-align: left; }
+.practice-week #practiceTempos td { font-weight: 700; }
+.practice-all { margin-bottom: calc(-1 * var(--sp-2)); }
+.practice-all .btn { margin-top: var(--sp-3); }
+.settings-card { padding-block: 0; }
+.settings-card[open] { padding-bottom: var(--sp-4); }
+.practice-totals { display: flex; flex-wrap: wrap; gap: var(--sp-2) calc(2 * var(--sp-4)); }
 .practice-totals dt { color: var(--muted); font-size: var(--fs-s); }
 .practice-totals dd { margin: 0; white-space: nowrap; font-size: var(--fs-l); font-weight: 800; line-height: var(--lh-tight); }
 .practice-chart { display: flex; margin-top: var(--sp-4); }
@@ -256,10 +267,10 @@ input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 24px; hei
 .practice-table :is(th, td):first-child { text-align: left; }
 .practice-table thead th { color: var(--muted); font-size: var(--fs-s); }
 .practice-table td:nth-child(2) { font-weight: 700; }
-.practice-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
 
 /* 拍子・リズム / サウンド */
 .field { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.field:last-child { margin-bottom: 0; }
 .field-stack { flex-direction: column; align-items: stretch; gap: var(--sp-1); }
 .field > label, .field-label { font-weight: 700; flex-shrink: 0; }
 .field input[type="range"] { flex: 1; max-width: 240px; }
