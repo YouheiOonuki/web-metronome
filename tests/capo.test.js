@@ -49,7 +49,7 @@ test('カポ: 鳴るキー A・カポ 2 なら G の形（よくある質問の�
   assert.equal(r.playText, 'G D Em C');
 });
 
-test('カポ早見表: 押さえやすい形の数と、いちばん多い位置', () => {
+test('カポ早見表: 押さえやすいフォームの数と、いちばん多い位置', () => {
   const r = C.compute('E♭ B♭ Cm A♭', {});
   assert.equal(r.capoTable.length, C.MAX_CAPO + 1);
   const row = (n) => r.capoTable[n];
@@ -67,14 +67,14 @@ test('カポ早見表: 押さえやすい形の数と、いちばん多い位置
 test('譜面のカポ: カポ 3 の G の形 → 鳴るキーは B♭', () => {
   const r = C.compute('G D Em C', { sheetCapo: 3 });
   assert.equal(r.originalKey.en, 'B♭');
-  assert.equal(r.playText, 'B♭ F Gm E♭', 'カポなしで弾く形');
+  assert.equal(r.playText, 'B♭ F Gm E♭', 'カポなしで弾くフォーム');
   const r2 = C.compute('G D Em C', { sheetCapo: 3, capo: 3 });
   assert.equal(r2.playText, 'G D Em C', '同じカポなら同じ形');
   const r3 = C.compute('G D Em C', { sheetCapo: 3, capo: 2, shift: -1 });
   assert.equal(r3.playText, 'G D Em C', 'キーを 1 下げてカポ 2');
 });
 
-test('押さえやすい形の一覧（使い方ページの 27 個）と判定が一致', () => {
+test('押さえやすいフォームの一覧（使い方ページの 27 個）と判定が一致', () => {
   assert.equal(C.OPEN_SHAPE_LIST.length, 27);
   for (const n of C.OPEN_SHAPE_LIST) assert.ok(C.isOpenShape(C.parseChord(n)), n);
   for (const n of ['F', 'Bm', 'B', 'Cm', 'F#m', 'Gm', 'Bb', 'Fm7', 'Cm7', 'Gsus4', 'Bdim']) assert.ok(!C.isOpenShape(C.parseChord(n)), n);

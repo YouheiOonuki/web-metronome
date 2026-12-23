@@ -62,7 +62,7 @@
       <button type="button" class="ctl toggle" id="sustainBtn" aria-pressed="false" title="Space を押している間もサステイン">サステイン</button>
       <label class="group vol"><span class="vol-label">音量</span><input type="range" id="volume" min="0" max="100" value="70" aria-label="音量"></label>
       <div class="group click" role="group" aria-label="クリック（メトロノーム）">
-        <button type="button" class="ctl toggle" id="clickBtn" aria-pressed="false" title="クリック（メトロノーム）を鳴らす">♩ クリック</button>
+        <button type="button" class="ctl toggle" id="clickBtn" aria-pressed="false" title="クリック（メトロノーム）を再生">♩ クリック</button>
         <input type="number" id="bpm" min="30" max="240" value="90" inputmode="numeric" aria-label="クリックの BPM">
       </div>
       <details class="more" id="more">
@@ -79,7 +79,7 @@
           </div>
           <div class="midi">
             <p class="midi-title">保存</p>
-            <button type="button" class="ctl" data-reset-storage="web-metronome_piano">保存した内容をすべて消す（初期状態に戻す）</button>
+            <button type="button" class="ctl" data-reset-storage="web-metronome_piano">保存したデータをすべて削除（初期状態に戻す）</button>
           </div>
           <!-- 共通ページへのリンクはここ（鍵盤の下に置くと、横向きのスマホで弾いた指が当たって誤タップが続いたため。2026-09-27） -->
           <nav class="midi site-links" aria-label="このサイト">

@@ -321,7 +321,7 @@ function renderSavedPresets() {
     del.dataset.act = 'remove';
     del.dataset.index = i;
     del.textContent = '×';
-    del.setAttribute('aria-label', `${p.name} を消す`);
+    del.setAttribute('aria-label', `${p.name} を削除`);
     li.append(recall, edit, del);
     return li;
   });

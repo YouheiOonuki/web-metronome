@@ -174,7 +174,7 @@
     requestAnimationFrame(draw);
     $('playBtn').setAttribute('aria-pressed', 'true');
     $('playIcon').textContent = '■';
-    $('playText').textContent = '止める';
+    $('playText').textContent = '停止';
     wakeLock(true);
   }
   function stop() {
@@ -291,10 +291,10 @@
     render();
     retime();
     save();
-    setStatus('見本を読み込みました: ' + Core.PRESETS.find((p) => p.id === id).name);
+    setStatus('プリセットを読み込みました: ' + Core.PRESETS.find((p) => p.id === id).name);
   });
   $('clearBtn').addEventListener('click', () => {
-    if (!confirm('打ち込みをすべて消しますか？ 元に戻せません。（テンポと拍子はそのまま）')) return;
+    if (!confirm('打ち込みをすべてクリアしますか？ 元に戻せません。（テンポと拍子はそのまま）')) return;
     st.pattern = Core.emptyPattern(Core.totalSteps(st));
     render();
     save();
@@ -371,7 +371,7 @@
     const sel = $('midiOut');
     const keep = sel.value;
     sel.textContent = '';
-    sel.add(new Option('（送らない）', ''));
+    sel.add(new Option('（なし）', ''));
     for (const o of midiAccess.outputs.values()) sel.add(new Option(o.name || o.id, o.id));
     sel.disabled = false;
     sel.value = [...sel.options].some((o) => o.value === keep) ? keep : '';
@@ -387,7 +387,7 @@
       midiAccess = await navigator.requestMIDIAccess({ sysex: false });
       midiAccess.onstatechange = listOutputs;
       listOutputs();
-      $('midiStatus').textContent = midiAccess.outputs.size ? '送る先を選んでください。' : 'MIDI の出力が見つかりません。機器をつないでから押し直してください。';
+      $('midiStatus').textContent = midiAccess.outputs.size ? '出力先を選んでください。' : 'MIDI の出力が見つかりません。機器をつないでから押し直してください。';
     } catch (e) {
       $('midiStatus').textContent = '許可されませんでした。サイトの設定で MIDI を許可してから押し直してください。';
     }
